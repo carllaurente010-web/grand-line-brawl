@@ -1427,8 +1427,7 @@ function drawWeather(){const n=QL.weather;if(!n)return;const d=ISL[isI()].deco;x
 function drawPost(){if(!QL.glow&&!QL.vig)return;if(!VIGC&&!RAYC)mkOverlays();if(QL.rays&&RAYC&&!boss){x.globalCompositeOperation='lighter';x.globalAlpha=.35+.15*Math.sin(t*.012);x.drawImage(RAYC,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over'}
  drawWeather();if(QL.vig&&VIGC)x.drawImage(VIGC,0,0)}
 function drawTrail(){if(!QL.trail)return;if((p.dash>0||(p.atk>0&&CH[ch].type==='slash'))&&t%2===0)TR.push({x:p.x,y:p.y,f:p.face,l:10});TR.forEach(g=>{x.globalAlpha=g.l/10*.35;fig(g.x,g.y,{s:1,f:g.f,col:CH[ch].col,hat:HATS[ch],mv:0});g.l--});x.globalAlpha=1;TR=TR.filter(g=>g.l>0)}
-function drawAwakeningSigil(i,cx,cy){const C=CH[i],style=i%12,pulse=.5+.5*Math.sin(t*.12),rot=t*.012,primary=C.col||'#ffd23f',accent=C.acc||'#fff';x.save();x.translate(cx,cy);x.globalAlpha=.62;
- if(QL.glow)drawGlow(cx,cy,66+Math.sin(t*.1)*5,primary,.22);
+function drawAwakeningSigil(i,cx,cy){const C=CH[i],style=i%12,pulse=.5+.5*Math.sin(t*.12),rot=t*.012,primary=C.col||'#ffd23f',accent=C.acc||'#fff';if(QL.glow)drawGlow(cx,cy,66+Math.sin(t*.1)*5,primary,.22);x.save();x.translate(cx,cy);x.globalAlpha=.62;
  x.strokeStyle=accent;x.fillStyle=primary;x.lineWidth=style%3===0?3:2;x.lineCap='round';
  if(style===0||style===5||style===10){for(let k=0;k<3;k++){x.beginPath();x.ellipse(0,0,42+k*12,20+k*7,rot+(k*Math.PI/3),0,Math.PI*2);x.stroke()}if(style===5){for(let k=0;k<8;k++){const a=rot+k*Math.PI/4;x.beginPath();x.arc(Math.cos(a)*58,Math.sin(a)*29,3+ pulse*2,0,7);x.fill()}}}
  else if(style===1||style===8){for(let k=0;k<7;k++){const a=k*Math.PI*2/7+rot,r=40+(k%2)*17;x.beginPath();x.moveTo(Math.cos(a)*24,Math.sin(a)*18);x.lineTo(Math.cos(a+.22)*r,Math.sin(a+.22)*r*.6);x.lineTo(Math.cos(a-.12)*31,Math.sin(a-.12)*24);x.closePath();x.globalAlpha=.18+pulse*.22;x.fill()}x.globalAlpha=.62}
