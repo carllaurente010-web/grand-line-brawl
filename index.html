@@ -1480,14 +1480,51 @@ function drawHeroUlt(){
   const r=35+pr*250;drawGlow(cx,cy,r,'#7e57c2',.9);x.fillStyle='#05000d';x.beginPath();x.arc(cx,cy,20+pr*30,0,7);x.fill();
   for(let i=0;i<5;i++)ring(cx,cy,r*(.55+i*.12),'#b39ddb',5,t*.02+i*.5);
   for(let i=0;i<14;i++){const a=i*6.28/14+t*.03;beam(cx+Math.cos(a)*r*1.5,cy+Math.sin(a)*r*.7,cx+Math.cos(a)*r*.2,cy+Math.sin(a)*r*.1,'#fff',2)}
- }else{ // celestial dragon and radiant wings
+ }else if(ch===15){ // Celestial Dragon: radiant dragon wings
   drawGlow(cx,cy,150+pr*180,'#fff59d',.75);
   for(let i=0;i<9;i++){const side=i%2?1:-1,xx=cx+side*(45+i*23),yy=cy-70-i*17;beam(cx,cy,xx,yy,'#fff59d',5);beam(xx,yy,xx+side*65,yy+35,'#ffd54f',3)}
   ring(cx,cy,100+pr*250,'#fff59d',8);star(cx,cy-150*scale,35,'#fff')
+ }else{ // 60 additional roster heroes: personalized signature sequences
+  const id=ch-16,mode=id%12,variant=Math.floor(id/12),col=C.col,acc=C.acc;
+  const radius=65+pr*(210+(id%5)*24),spin=t*(.012+(id%7)*.002)*(id%2?1:-1);
+  drawGlow(cx,cy,55+pr*100,col,.48);
+  if(mode===0){ // orbiting blade constellation
+   for(let i=0;i<5+variant;i++){const a=i*Math.PI*2/(5+variant)+spin,xx=cx+Math.cos(a)*radius,yy=cy+Math.sin(a)*radius*.48;beam(xx,yy,cx+Math.cos(a+1)*radius*.32,cy+Math.sin(a+1)*radius*.2,acc,5);star(xx,yy,9+variant*2,col)}
+  }else if(mode===1){ // expanding elemental rings
+   for(let i=0;i<4;i++)ring(cx,cy,35+i*radius*.28, i%2?acc:col,4+i%2,spin+i*.35);
+   for(let i=0;i<7;i++){const a=i*.897+spin;beam(cx,cy,cx+Math.cos(a)*radius,cy+Math.sin(a)*radius*.5,acc,3)}
+  }else if(mode===2){ // rising pillar barrage
+   for(let i=0;i<9;i++){const xx=cx+(i-4)*38,hh=45+pr*(90+(i%3)*45);x.fillStyle=i%2?col:acc;x.globalAlpha=fade*.8;x.beginPath();x.moveTo(xx-12,G);x.lineTo(xx,G-hh);x.lineTo(xx+12,G);x.closePath();x.fill()}
+  }else if(mode===3){ // sweeping crescent arcs
+   x.save();x.translate(cx,cy);x.rotate(spin);for(let i=0;i<4;i++){x.strokeStyle=i%2?acc:col;x.lineWidth=13-i*2;x.beginPath();x.arc(0,0,radius*.55+i*19,-2.5+i*.18,1.2+i*.18);x.stroke()}x.restore()
+  }else if(mode===4){ // focused beam finisher
+   for(let i=0;i<7;i++){const yy=cy+(i-3)*18;beam(cx-p.face*(80+i*9),yy,cx+p.face*radius,cy+(i-3)*5,i%2?acc:col,3+i%3)}
+   x.fillStyle='#fff';x.beginPath();x.arc(cx+p.face*radius,cy,18+variant*4,0,7);x.fill()
+  }else if(mode===5){ // spiraling energy drill
+   for(let i=0;i<8;i++){const a=i*.79+spin*3,r=radius*(.25+i*.09);beam(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.5,cx+Math.cos(a+.8)*r*.65,cy+Math.sin(a+.8)*r*.32,i%2?acc:col,6)}
+   ring(cx,cy,45+pr*150,acc,7,spin)
+  }else if(mode===6){ // falling star rain
+   for(let i=0;i<12;i++){const xx=(i*83+id*31+pr*W*.65)%W,yy=(i*47+pr*430)%390-100;star(xx,yy,8+(i%3)*3,i%2?acc:col);beam(xx-35,yy-55,xx,yy,'#fff',3)}
+  }else if(mode===7){ // protective sigil detonates outward
+   for(let i=0;i<8;i++){const a=i*Math.PI/4+spin,rr=70+pr*radius*.65;beam(cx+Math.cos(a)*45,cy+Math.sin(a)*25,cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.45,acc,5)}
+   ring(cx,cy,60+pr*radius,col,8,spin);ring(cx,cy,35+pr*radius*.55,acc,3,-spin)
+  }else if(mode===8){ // elemental wave sweep
+   x.fillStyle=col;x.beginPath();x.moveTo(0,G);for(let xx=0;xx<=W;xx+=14)x.lineTo(xx,G-20-Math.sin(xx*.025+spin*5)*22-pr*125*Math.max(0,1-Math.abs(xx-cx)/Math.max(1,radius)));x.lineTo(W,G);x.closePath();x.fill();
+   for(let i=0;i<10;i++)star((i*97+id*23+t*2)%W,G-35-(i%4)*22,7,acc)
+  }else if(mode===9){ // cross-cut finisher
+   for(let i=0;i<variant+2;i++){const off=i*24;beam(cx-radius,cy-radius*.5+off,cx+radius,cy+radius*.5-off,acc,8-i);beam(cx+radius,cy-radius*.5+off,cx-radius,cy+radius*.5-off,col,5)}
+  }else if(mode===10){ // vortex pulls particles into a core
+   for(let i=0;i<16;i++){const a=i*Math.PI/8+spin*2,rr=radius*(.3+(i%4)*.16);beam(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.5,cx+Math.cos(a+1.1)*rr*.45,cy+Math.sin(a+1.1)*rr*.22,acc,3)}
+   x.fillStyle='#080018';x.beginPath();x.arc(cx,cy,20+pr*22,0,7);x.fill();ring(cx,cy,65+pr*radius,col,5,spin)
+  }else{ // giant summoned sigil / spirit avatar
+   const r=45+pr*radius*.6;x.strokeStyle=acc;x.lineWidth=8;x.beginPath();x.ellipse(cx,cy-30,r*.72,r,0,0,7);x.stroke();
+   for(let i=0;i<6;i++){const side=i%2?1:-1,xx=cx+side*(30+i*24),yy=cy-65-i*17;beam(cx,cy-20,xx,yy,col,5);star(xx,yy,8+variant*2,acc)}
+   ring(cx,cy,r,col,5,spin)
+  }
  }
  x.globalAlpha=fade;
  if(f<18||f>112){x.fillStyle='rgba(0,0,0,.68)';x.fillRect(0,0,W,42);x.fillRect(0,H-42,W,42)}
- tx(C.n.toUpperCase(),W/2,24,13,'#fff');tx(ULT_CINEMATICS[ch][0],W/2,H-25,23,C.acc);
+ tx(C.n.toUpperCase(),W/2,24,13,'#fff');tx(C.ult||ULTN[ch]||'ULTIMATE',W/2,H-25,23,C.acc);
  if(f>92&&f<116){x.fillStyle='rgba(255,255,255,'+(.12+.22*pulse)+')';x.fillRect(0,0,W,H)}
  x.restore();
 }
