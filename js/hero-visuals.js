@@ -48,6 +48,8 @@ function heroDetail(id,X,Y,scale,face,action,ultimate){
  // Pick a real held weapon from each hero's identity and combat description.
  const identity=((C.n||'')+' '+(C.tag||'')+' '+(C.desc||'')).toLowerCase();
  let weapon='fist';
+ // Gum Captain is a punch-only rubber fighter, never equip a spear or bow.
+ if(id===0)weapon='fist';
  if(/archer|bow|ranger/.test(identity))weapon='bow';
  else if(/gun|rifle|sharpshoot|pistol|sniper|dead eye/.test(identity))weapon='gun';
  else if(/spear|lance|trident|polearm|halberd/.test(identity)||id===16||id===18)weapon='spear';
@@ -56,8 +58,7 @@ function heroDetail(id,X,Y,scale,face,action,ultimate){
  else if(/mage|witch|sage|wizard|caster|cosmo|chrono|gravity|star wanderer|venom|tide caller/.test(identity))weapon='staff';
  else if(C.type==='proj')weapon='focus';
  else if(C.type==='stretch')weapon='fist';
- // Gum Captain's loadout includes the spear and bow already shown in his design.
- if(id===0)weapon='spear';
+
  // Luminous weapon tint is tied to each hero's own accent, not a shared sprite.
  const swing=action?Math.sin(t*.42+id*.37):0,wind=ultimate?1:action?1:0;
  x.save();x.translate(13,-36);x.rotate(action?-.72+Math.sin(t*.4+id)*.16:Math.sin(t*.06+id)*.06);
@@ -86,12 +87,6 @@ function heroDetail(id,X,Y,scale,face,action,ultimate){
   x.strokeStyle=acc;x.lineWidth=9;x.beginPath();x.moveTo(0,-4);x.lineTo(action?28:13,-22);x.stroke();x.fillStyle='#ffe0bd';x.beginPath();x.arc(action?28:13,-22,6,0,Math.PI*2);x.fill();
  }
  x.restore();
- // Gum Captain also carries his bow visibly on his back; his special skill can use it.
- if(id===0){
-  x.save();x.translate(-9,-43);x.rotate(-.18);
-  x.strokeStyle='#8d5a35';x.lineWidth=3;x.beginPath();x.moveTo(0,-20);x.quadraticCurveTo(18,0,0,20);x.stroke();
-  x.strokeStyle='#f5e6c8';x.lineWidth=1;x.beginPath();x.moveTo(0,-20);x.lineTo(0,20);x.stroke();x.restore();
- }
  // Weapon-specific skill choreography for every hero: swing, thrust, draw/release or cast.
  if(action||ultimate){
   x.save();x.translate(0,-34);
