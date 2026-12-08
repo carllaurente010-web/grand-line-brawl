@@ -67,7 +67,7 @@ canvas{display:block;touch-action:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* Optional account login + owner-only cloud saves. Supabase credentials are supplied by a same-origin Vercel config endpoint. */
-let glbAuthClient=null,glbAuthUser=null,glbSyncTimer=0,glbSyncBusy=false,glbAccountReady=false;
+let glbAuthClient=null,glbAuthUser=null,glbSyncTimer=0,glbSyncBusy=false,glbAccountReady=false,glbSyncApproved=false;
 const glbAccountPanel=()=>document.getElementById('accountPanel');
 function glbAccountStatus(msg){const n=document.getElementById('accountStatus');if(n)n.textContent=msg}
 function glbAccountOpen(){const n=glbAccountPanel();if(n)n.style.display='flex';glbRefreshAccount()}
@@ -75,15 +75,15 @@ function glbAccountClose(){const n=glbAccountPanel();if(n)n.style.display='none'
 function glbLocalSaveSnapshot(){const storage={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_')&&k!=='glb_backup')storage[k]=localStorage.getItem(k)}}catch(e){}return {version:1,updatedAt:new Date().toISOString(),storage}}
 async function glbUploadCloudSave(){
  if(!glbAuthClient||!glbAuthUser||glbSyncBusy)return false;
- glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('Cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
+ glbSyncApproved=true;glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('Cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
 }
 async function glbRestoreCloudSave(){
  if(!glbAuthClient||!glbAuthUser)return;
  glbAccountStatus('Loading cloud save…');try{
   const {data,error}=await glbAuthClient.from('player_saves').select('save_data,updated_at').eq('user_id',glbAuthUser.id).maybeSingle();
-  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found for this account yet.');return}
+  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found. Tap UPLOAD THIS DEVICE to create your first cloud save.');return}
   if(!confirm('Restore the cloud save on this device? This replaces the current local game progress.'))return;
-  const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(k.startsWith('glb_')&&k!=='glb_backup')localStorage.setItem(k,String(st[k]))});
+  glbSyncApproved=true;const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(k.startsWith('glb_')&&k!=='glb_backup')localStorage.setItem(k,String(st[k]))});
   if(typeof saveGameBackup==='function')saveGameBackup();
   glbAccountStatus('Cloud save restored. Reloading…');setTimeout(()=>location.reload(),500);
  }catch(e){glbAccountStatus('Restore failed: '+(e.message||'Check database setup'))}
@@ -100,9 +100,9 @@ async function glbInitAccount(){
   const cfg=await cfgRes.json();if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)throw new Error('Missing Supabase settings');
   glbAuthClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
   const {data}=await glbAuthClient.auth.getSession();glbAuthUser=data.session?.user||null;
-  glbAuthClient.auth.onAuthStateChange((_event,session)=>{glbAuthUser=session?.user||null;glbRefreshAccount()});
+  glbAuthClient.auth.onAuthStateChange((_event,session)=>{glbAuthUser=session?.user||null;glbSyncApproved=false;glbRefreshAccount()});
   glbAccountReady=true;glbRefreshAccount();glbAccountStatus(glbAuthUser?'Signed in as '+glbAuthUser.email:'Ready. Create an account or log in.');
-  if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&!document.hidden)glbUploadCloudSave()},20000);
+  if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&glbSyncApproved&&!document.hidden)glbUploadCloudSave()},20000);
  }catch(e){glbAccountStatus('Account setup needed: add Supabase URL and anon key in Vercel, then run the database SQL. Offline mode still works.')}
 }
 async function glbAccountAction(kind){
