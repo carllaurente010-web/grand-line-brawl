@@ -2747,7 +2747,9 @@ function eraDraw(){
   tx('Available points: '+q.points+'  ·  Mastery '+m.level+'/100',W/2,154,12,'#e4d5ff');
   const rows=[['power','POWER','+4% hero damage per rank',q.power],['focus','FOCUS','+3% critical chance per rank',q.focus],['guard','GUARD','+3% damage resistance per rank',q.guard]];
   rows.forEach((a,i)=>{const yy=184+i*76;card(42,yy,W-84,62,'#13243b','#526b8d');tx(a[1]+'  ·  RANK '+a[3]+'/10',58,yy+22,14,'#fff','left');tx(a[2],58,yy+43,11,'#b7cce7','left');btn(W-140,yy+13,78,36,'UPGRADE',()=>{if(q.points>0&&q[a[0]]<10){q.points--;q[a[0]]++;eraSave()}},q.points>0&&q[a[0]]<10?'#267b65':'#45505e',10) });
-  tx('Earn skill points by defeating bosses and clearing expeditions',W/2,433,11,'#c7d5e9');
+  tx('Earn skill points by defeating bosses and clearing expeditions',W/2,423,11,'#c7d5e9');
+  const spent=q.power+q.focus+q.guard;
+  btn(W/2-125,440,250,34,'♻ RESPEC SKILLS  ·  REFUND '+spent,()=>{const refund=q.power+q.focus+q.guard;if(refund<=0)return;if(confirm('Reset this hero skill tree and refund '+refund+' skill points?')){q.points+=refund;q.power=0;q.focus=0;q.guard=0;eraSave();if(typeof toasts!=='undefined')toasts.push({n:'SKILL TREE RESET',d:refund+' skill points refunded',l:200,ic:'♻'})}},spent>0?'#9a5b43':'#45505e',11);
  }else if(eraTab===2){
   tx('ISLAND CONQUEST',W/2,132,20,'#fff');
   ISLANDS.forEach((is,i)=>{const yy=151+i*48,owned=era.conquests.includes(i);card(44,yy,W-88,40,'#14243a',owned?'#e2bd64':'#465a77');tx(is.name,58,yy+25,13,'#fff','left');btn(W-154,yy+5,92,30,owned?'CAPTURED':'CLAIM 75K',()=>{if(owned||BANK<75000)return;BANK-=75000;localStorage.setItem('glb_bank',String(BANK));era.conquests.push(i);eraSave();if(era.conquests.length>=3)eraAch('conquer_3');if(typeof toasts!=='undefined')toasts.push({n:'ISLAND CONQUERED',d:is.name+' · permanent +2% damage',l:180,ic:'⚑'})},owned?'#4b765b':BANK>=75000?'#946b31':'#45505e',9)});
