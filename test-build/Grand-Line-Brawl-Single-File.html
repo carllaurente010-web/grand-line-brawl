@@ -66,6 +66,29 @@ canvas{display:block;touch-action:none}
 @media(max-width:520px){#pw-root .pw-shell{padding:12px 10px 24px}#pw-root .pw-grid{grid-template-columns:1fr 1fr}#pw-root .pw-card{padding:10px;min-height:125px}#pw-root button{padding:9px 10px}}
 
 #pw-root .pw-fighters{display:flex;align-items:center;justify-content:space-around;gap:8px;margin:18px 0 12px;text-align:center}#pw-root .pw-fighter{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;flex:1}#pw-root .pw-avatar{width:72px;height:72px;border-radius:22px;background:linear-gradient(145deg,#416b9e,#17243d);display:grid;place-items:center;font-size:38px;border:2px solid #ffffff55;box-shadow:0 8px 22px #0007;animation:pwFloat 2.6s ease-in-out infinite}#pw-root .pw-enemy{background:linear-gradient(145deg,#a34848,#351b32);animation:pwEnemyPulse 1.8s ease-in-out infinite}#pw-root .pw-fighter b{font-size:13px}#pw-root .pw-fighter small{font-size:10px;color:#b9cbe8}#pw-root .pw-vs{font-weight:900;color:#ffda7b;font-size:18px;text-shadow:0 2px 12px #ffb34d}#pw-root .pw-arena .pw-log{background:#050b17bb}@keyframes pwFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes pwEnemyPulse{0%,100%{box-shadow:0 0 8px #c44a4a55}50%{box-shadow:0 0 24px #e24b6b99}}
+
+/* Parallel World real-time side-scrolling action arena */
+#pw-root.pw-fighting{overflow:hidden;background:#071426}
+#pw-root.pw-fighting .pw-shell{max-width:none;height:100%;min-height:0;padding:0}
+#pw-root.pw-fighting .pw-head,#pw-root.pw-fighting #pw-stats{display:none}
+#pw-root.pw-fighting #pw-content{height:100%;margin:0}
+#pw-action{position:relative;width:100%;height:100%;min-height:360px;background:#08172a;overflow:hidden;touch-action:none}
+#pw-canvas{display:block;width:100%;height:100%;touch-action:none}
+#pw-action .pw-hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 12px system-ui;color:white;text-shadow:0 2px 4px #000}
+#pw-action .pw-hudbox{background:#081426c9;border:1px solid #ffffff55;border-radius:10px;padding:7px 10px;min-width:100px}
+#pw-action .pw-hp{height:8px;background:#34394b;border-radius:8px;overflow:hidden;margin-top:4px}
+#pw-action .pw-hp i{display:block;height:100%;background:linear-gradient(90deg,#e64d61,#ffc15d)}
+#pw-action .pw-controls{position:absolute;inset:0;pointer-events:none}
+#pw-action .pw-pad{position:absolute;bottom:16px;left:14px;display:flex;gap:10px;pointer-events:auto}
+#pw-action .pw-actions{position:absolute;bottom:16px;right:14px;display:flex;align-items:flex-end;gap:9px;pointer-events:auto}
+#pw-action .pw-btn{width:64px;height:64px;border-radius:50%;border:2px solid #ffffffa8;background:radial-gradient(#8bcaffaa,#174a79bb);color:white;font-weight:900;font-size:12px;text-shadow:0 2px 4px #000;box-shadow:0 3px 12px #0008;touch-action:none;user-select:none}
+#pw-action .pw-btn.big{width:78px;height:78px;background:radial-gradient(#ff8888dd,#922c48dd)}
+#pw-action .pw-btn.skill{background:radial-gradient(#c8a2ffdd,#54338cdd)}
+#pw-action .pw-btn.guard{background:radial-gradient(#a7d9ffdd,#315b85dd)}
+#pw-action .pw-btn:active{transform:scale(.92);filter:brightness(1.35)}
+#pw-action .pw-topback{position:absolute;top:58px;right:10px;pointer-events:auto;border:1px solid #ffffff66;border-radius:9px;background:#101c30dd;color:white;padding:8px 12px;font-weight:800}
+#pw-action .pw-toast{position:absolute;left:50%;top:23%;transform:translateX(-50%);font:900 clamp(18px,4vw,34px) system-ui;color:#ffe28a;text-shadow:0 3px 8px #000;text-align:center;pointer-events:none;white-space:nowrap}
+@media(max-height:430px){#pw-action .pw-btn{width:54px;height:54px}#pw-action .pw-btn.big{width:66px;height:66px}#pw-action .pw-pad,#pw-action .pw-actions{bottom:8px}}
 </style>
 </head>
 <body>
@@ -2849,13 +2872,78 @@ function guard(){if(save.mode!=='battle')return;const h=hero();save.hp=Math.min(
 function buy(key){if(save[key]>=maxUp)return;const cost=Math.floor(90*Math.pow(1.009,save[key]));if(save.coins<cost){save.log='Not enough Parallel Credits for this upgrade.';render();return}save.coins-=cost;save[key]++;if(key==='guard'){save.maxHp+=9;save.hp=save.maxHp}save.log=key.toUpperCase()+' upgrade reached Lv '+save[key]+' / '+maxUp+'.';persist();render()}
 function header(){stats.innerHTML='<span class="pw-pill">Captain Lv '+level()+' / 1000</span><span class="pw-pill">XP '+save.xp.toLocaleString()+'</span><span class="pw-pill">✦ '+save.coins.toLocaleString()+'</span><span class="pw-pill">Regions '+(save.cleared.length)+'/10 cleared</span><span class="pw-pill">Boss wins '+save.bossWins+'</span>'}
 function renderMap(){content.innerHTML='<div class="pw-card"><h2>Parallel World Expedition Map</h2><p>Choose a frontier. Defeat four enemy squads and its regional boss to liberate the region. Every region has its own hazard and boss.</p><div class="pw-sub">CURRENT FRONTIER · '+regions[save.region].name+' · STAGE '+save.stage+'/5</div></div><div class="pw-grid">'+regions.map((r,i)=>'<article class="pw-card" style="border-top:4px solid '+r.tone+'"><h3>'+r.icon+' '+(i+1)+'. '+r.name+'</h3><p>'+r.desc+'</p><p><b>Hazard:</b> '+r.hazard+'</p><p>Boss: '+r.boss+'</p><p>Progress: '+(save.cleared.includes(i)?'LIBERATED':i===save.region?'STAGE '+save.stage+' / 5': 'LOCKED')+'</p><button class="'+(i===save.region?'pw-primary':'pw-secondary')+'" data-region="'+i+'" '+(i>save.region?'disabled':'')+'>'+(i>save.region?'LOCKED':i===save.region?'ENTER FRONTIER':'REPLAY REGION')+'</button></article>').join('')+'</div><div class="pw-actions"><button class="pw-secondary" id="pw-heroes">HERO ARCHIVE · 30</button><button class="pw-secondary" id="pw-upgrades">PERMANENT UPGRADES</button><button class="pw-secondary" id="pw-reset">RESET PARALLEL WORLD SAVE</button></div>'}
-function renderBattle(){const e=enemyFor(),h=hero(),hs=heroStats(),pct=Math.floor(100*save.enemyHp/save.enemyMax);content.innerHTML='<div class="pw-arena" style="background:radial-gradient(ellipse at 50% 5%, '+e.region.tone+',#0b1120 78%);border:1px solid #ffffff35;border-radius:16px;padding:16px;min-height:280px"><div class="pw-sub">'+e.region.icon+' '+e.region.name+' · '+(e.boss?'REGIONAL BOSS':'ENCOUNTER')+' · STAGE '+save.stage+'/5</div><div class="pw-fighters"><div class="pw-fighter"><div class="pw-avatar">'+h[1]+'</div><b>'+h[0]+'</b><small>LV '+save.level+' · '+h[2]+'</small></div><div class="pw-vs">VS</div><div class="pw-fighter"><div class="pw-avatar pw-enemy">'+(e.boss?'👹':'⚔️')+'</div><b>'+esc(e.name)+'</b><small>'+(e.boss?'PHASE '+save.enemyPhase:'ELITE '+(e.kind+1))+'</small></div></div><div class="pw-bar"><i style="width:'+pct+'%;background:linear-gradient(90deg,#e05a5a,#ffbd65)"></i></div><div class="pw-sub">ENEMY HP '+save.enemyHp.toLocaleString()+' / '+save.enemyMax.toLocaleString()+'</div><div class="pw-bar"><i style="width:'+Math.floor(100*save.hp/save.maxHp)+'%"></i></div><div class="pw-sub">YOUR HP '+save.hp.toLocaleString()+' / '+save.maxHp.toLocaleString()+' · NEXT ENEMY MOVE: '+esc(save.enemyIntent)+'</div><div class="pw-bar"><i style="width:'+save.ultimate+'%;background:linear-gradient(90deg,#9c63e8,#f5d36c)"></i></div><div class="pw-sub">ULTIMATE ENERGY '+save.ultimate+'% · SKILL COOLDOWN '+save.skillCD+' · COMBO '+save.combo+'</div><div class="pw-log">'+esc(save.log)+'</div><div class="pw-actions"><button class="pw-primary" id="pw-attack">BASIC ATTACK</button><button id="pw-skill" '+(save.skillCD>0?'disabled':'')+'>'+h[2]+'</button><button id="pw-ultimate" '+(save.ultimate<100?'disabled':'')+'>'+h[3]+'</button><button class="pw-secondary" id="pw-guard">GUARD</button><button class="pw-secondary" id="pw-retreat">RETREAT</button></div></div>'}
+
+let act=null,actRAF=0,actKeys={},actLast=0;
+function stopAction(){if(actRAF)cancelAnimationFrame(actRAF);actRAF=0;act=null;actKeys={};}
+function renderBattle(){
+ root.classList.add('pw-fighting');
+ const h=hero(),r=regions[save.region];
+ content.innerHTML='<div id="pw-action"><canvas id="pw-canvas"></canvas><div class="pw-hud"><div class="pw-hudbox"><b>'+esc(h[0])+' · LV '+save.level+'</b><div class="pw-hp"><i id="pwhp" style="width:100%"></i></div><span id="pwhptxt"></span></div><div class="pw-hudbox" style="text-align:right"><b id="pwenemy">'+esc(save.enemyName)+'</b><div class="pw-hp"><i id="pwehp" style="width:100%"></i></div><span id="pwehptxt"></span></div></div><button class="pw-topback" id="pw-action-exit">← MAP</button><div class="pw-toast" id="pw-toast">'+(enemyFor().boss?'BOSS BATTLE':'STAGE '+save.stage+' · '+r.name)+'</div><div class="pw-controls"><div class="pw-pad"><button class="pw-btn" data-act="left">◀</button><button class="pw-btn" data-act="right">▶</button><button class="pw-btn" data-act="jump">JUMP</button></div><div class="pw-actions"><button class="pw-btn guard" data-act="guard">GUARD</button><button class="pw-btn" data-act="dash">DASH</button><button class="pw-btn skill" data-act="skill">SKILL</button><button class="pw-btn big" data-act="attack">ATTACK</button><button class="pw-btn skill" data-act="ult">ULT</button></div></div></div>';
+ const canvas=document.getElementById('pw-canvas'),ctx=canvas.getContext('2d');
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ let W=0,H=0,G=0;
+ function resize(){const b=canvas.getBoundingClientRect();W=b.width;H=b.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);G=H*.78}
+ resize();window.addEventListener('resize',resize,{passive:true});
+ const stats=heroStats(),foe=enemyFor();
+ act={x:W*.28,y:G,vx:0,vy:0,face:1,hp:stats.hp,max:stats.hp,enemyX:W*.72,enemyHp:foe.hp,enemyMax:foe.hp,enemyWind:0,enemyCD:50,attack:0,attackCD:0,skillCD:0,ult:0,guard:0,dash:0,jumps:0,combo:0,toast:100,dead:false,hitFlash:0,phase:1,stage:save.stage,region:save.region,hero:save.hero,ground:G};
+ const pal=['#7db7ff','#e6c36d','#9d8bba','#8edcf0','#ff8a54','#65cbd2','#b7a2ef','#e6df9b','#765bba','#e37ab5'];
+ const tone=regions[save.region].tone;
+ function buttonSetup(){content.querySelectorAll('[data-act]').forEach(b=>{const k=b.dataset.act;const down=e=>{e.preventDefault();actKeys[k]=true;b.setPointerCapture?.(e.pointerId)};const up=e=>{e.preventDefault();actKeys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,up))})}
+ buttonSetup();
+ content.querySelector('#pw-action-exit').onclick=()=>{stopAction();root.classList.remove('pw-fighting');save.mode='map';save.log='Returned to the expedition map.';persist();render()};
+ const keydown=e=>{const k=e.key.toLowerCase(),map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'jump',' ':'jump',j:'attack',z:'attack',k:'skill',x:'skill',shift:'dash',g:'guard',u:'ult',c:'ult'};if(map[k]){actKeys[map[k]]=true;e.preventDefault()}};
+ const keyup=e=>{const k=e.key.toLowerCase(),map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'jump',' ':'jump',j:'attack',z:'attack',k:'skill',x:'skill',shift:'dash',g:'guard',u:'ult',c:'ult'};if(map[k])actKeys[map[k]]=false};
+ window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);
+ const oldStop=stopAction;stopAction=()=>{window.removeEventListener('resize',resize);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);oldStop()};
+ function hitEnemy(mult){if(act.attackCD>0)return;act.attackCD=18;act.attack=12;const range=act.skillCD===-1?260:135;if(Math.abs(act.enemyX-act.x)<range){let dmg=Math.floor(stats.attack*mult*(Math.random()<stats.crit?1.7:1));if(foe.boss)dmg=Math.floor(dmg*.82);act.enemyHp=Math.max(0,act.enemyHp-dmg);act.combo++;act.ult=Math.min(100,act.ult+ (mult>2?25:13));act.hitFlash=8;act.toast=35;document.getElementById('pw-toast').textContent=(mult>2?'SPECIAL! ':'HIT! ')+dmg+' DAMAGE';if(act.enemyHp<=0){finishAction()} } }
+ function finishAction(){if(act.dead)return;act.dead=true;save.wins++;const boss=foe.boss;if(boss){save.bossWins++;if(!save.cleared.includes(save.region))save.cleared.push(save.region);if(save.region<9)save.region++;save.stage=1;save.mode='map';reward(500+save.region*45,650+save.region*35);save.log=foe.name+' defeated. Region liberated!'}else{save.stage++;save.mode='map';reward(105+save.region*45,75+save.region*35);save.log=foe.name+' defeated. Stage '+save.stage+' unlocked.'}persist();document.getElementById('pw-toast').textContent='VICTORY!';setTimeout(()=>{if(root.classList.contains('pw-fighting')){stopAction();root.classList.remove('pw-fighting');render()}},1000)}
+ function loseAction(){if(act.dead)return;act.dead=true;save.mode='map';save.hp=save.maxHp;save.log='You were defeated. Try again with a different approach.';persist();document.getElementById('pw-toast').textContent='DEFEATED';setTimeout(()=>{if(root.classList.contains('pw-fighting')){stopAction();root.classList.remove('pw-fighting');render()}},1000)}
+ function draw(){
+ ctx.clearRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,G);sky.addColorStop(0,tone);sky.addColorStop(1,'#142b49');ctx.fillStyle=sky;ctx.fillRect(0,0,W,G);
+ ctx.globalAlpha=.24;for(let i=0;i<5;i++){ctx.fillStyle='#d8edff';ctx.beginPath();ctx.ellipse((i*W/3+80)%(W+100),G*.25+(i%2)*30,55,13,0,0,7);ctx.fill()}ctx.globalAlpha=1;
+ ctx.fillStyle='#1b4260';ctx.beginPath();ctx.moveTo(0,G-90);ctx.lineTo(W*.22,G-190);ctx.lineTo(W*.42,G-90);ctx.lineTo(W*.65,G-155);ctx.lineTo(W,G-80);ctx.lineTo(W,G);ctx.lineTo(0,G);ctx.fill();
+ ctx.fillStyle='#754a2e';ctx.fillRect(0,G,W,H-G);ctx.fillStyle='#a97846';ctx.fillRect(0,G,W,10);
+ for(let x=0;x<W;x+=48){ctx.strokeStyle='#3d2c27';ctx.lineWidth=2;ctx.strokeRect(x,G+10,48,35)}
+ function fighter(x,y,col,face,big,flash){ctx.save();ctx.translate(x,y);ctx.scale(face,1);if(flash)ctx.globalAlpha=.55+.45*Math.sin(Date.now()*.08);ctx.fillStyle='#171a25';ctx.fillRect(-10,-4,20,9);ctx.fillStyle=col;ctx.fillRect(-11,-38,22,34);ctx.fillStyle='#f0c49a';ctx.beginPath();ctx.arc(0,-48,11,0,7);ctx.fill();ctx.fillStyle='#20202b';ctx.fillRect(-12,-59,24,7);ctx.fillStyle='#222';ctx.fillRect(-8,-13,7,12);ctx.fillRect(2,-13,7,12);if(big){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(12,-30);ctx.lineTo(31,-57);ctx.stroke()}ctx.restore()}
+ fighter(act.x,G,pal[act.hero%pal.length],act.face,false,act.hitFlash);
+ fighter(act.enemyX,G,foe.boss?'#a83448':'#77889d',act.enemyX>act.x?-1:1,foe.boss,0);
+ if(act.attack>0){ctx.strokeStyle=pal[act.hero%pal.length];ctx.lineWidth=7;ctx.globalAlpha=act.attack/12;ctx.beginPath();ctx.arc(act.x+act.face*28,G-40,45,-1.1,.9);ctx.stroke();ctx.globalAlpha=1}
+ ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(hero()[0],act.x,G-75);ctx.fillText(foe.name,act.enemyX,G-(foe.boss?95:75));
+ const ph=foe.boss?(act.enemyHp/act.enemyMax<=.3?3:act.enemyHp/act.enemyMax<=.65?2:1):0;
+ if(foe.boss){ctx.fillStyle='#ffd66b';ctx.font='bold 13px system-ui';ctx.fillText('BOSS PHASE '+ph,W/2,95)}
+ }
+ function update(dt){
+ if(!act||act.dead)return;
+ const speed=4.2;
+ if(actKeys.left){act.x-=speed;act.face=-1}if(actKeys.right){act.x+=speed;act.face=1}
+ act.x=Math.max(20,Math.min(W-20,act.x));
+ if(actKeys.jump&&!act.jumping){act.vy=-12;act.jumping=true;actKeys.jump=false}
+ if(actKeys.dash&&act.dash<=0){act.x+=act.face*90;act.dash=65;actKeys.dash=false}
+ if(act.dash>0)act.dash--;
+ act.vy+=.58;act.y+=act.vy;if(act.y>=G){act.y=G;act.vy=0;act.jumping=false}
+ if(act.attackCD>0)act.attackCD--;if(act.attack>0)act.attack--;if(act.skillCD>0)act.skillCD--;if(act.hitFlash>0)act.hitFlash--;
+ if(actKeys.attack){hitEnemy(1);actKeys.attack=false}
+ if(actKeys.skill&&act.skillCD<=0){act.skillCD=100;hitEnemy(2.1);actKeys.skill=false}
+ if(actKeys.ult&&act.ult>=100){act.ult=0;hitEnemy(3.8);actKeys.ult=false}
+ const dist=act.x-act.enemyX;
+ if(act.enemyWind>0){act.enemyWind--;if(act.enemyWind===0&&Math.abs(dist)<105&&!actKeys.guard){act.hp=Math.max(0,act.hp-(foe.dmg||18));act.hitFlash=8;if(act.hp<=0)loseAction()}}
+ else if(act.enemyCD--<=0){act.enemyWind=24;act.enemyCD=foe.boss?72:92;document.getElementById('pw-toast').textContent='ENEMY ATTACK INCOMING!'}
+ if(Math.abs(dist)>74)act.enemyX+=Math.sign(dist)*1.05;
+ if(actKeys.guard){act.enemyWind=Math.max(0,act.enemyWind-2);act.ult=Math.min(100,act.ult+.15)}
+ const pbar=document.getElementById('pwhp'),ebar=document.getElementById('pwehp');if(pbar)pbar.style.width=(100*act.hp/act.max)+'%';if(ebar)ebar.style.width=(100*act.enemyHp/act.enemyMax)+'%';
+ const pt=document.getElementById('pwhptxt'),et=document.getElementById('pwehptxt');if(pt)pt.textContent=Math.ceil(act.hp)+' / '+act.max+' HP · ULT '+Math.floor(act.ult)+'%';if(et)et.textContent=Math.ceil(act.enemyHp)+' / '+act.enemyMax+' HP'+(act.enemyWind>0?' · WINDUP':'');
+ draw();
+ }
+ function loop(ts){if(!act)return;const dt=Math.min(40,ts-(actLast||ts));actLast=ts;update(dt);actRAF=requestAnimationFrame(loop)}
+ actRAF=requestAnimationFrame(loop);
+}
 function renderUpgrades(){const keys=[['power','Power','Increase attack damage'],['guard','Guard','Increase maximum HP and reduce incoming damage'],['focus','Focus','Increase critical chance']];content.innerHTML='<h2>Parallel World permanent upgrades</h2><p class="pw-sub">Each upgrade has a 1,000 level cap. Costs rise gradually and each upgrade changes combat.</p><div class="pw-grid">'+keys.map(([k,n,d])=>{const c=Math.floor(90*Math.pow(1.009,save[k]));return '<article class="pw-card"><h3>'+n+'</h3><p>'+d+'</p><p>Level '+save[k]+' / '+maxUp+'</p><button data-buy="'+k+'" '+(save[k]>=maxUp||save.coins<c?'disabled':'')+'>UPGRADE · '+c.toLocaleString()+' ✦</button></article>'}).join('')+'</div><div class="pw-actions"><button class="pw-secondary" id="pw-map">BACK TO MAP</button></div>'}
 function renderHeroes(){content.innerHTML='<h2>Parallel World Hero Archive</h2><p class="pw-sub">30 champions with distinct skill names, combat passives and ultimate abilities. Select your champion before an expedition.</p><div class="pw-grid">'+heroes.map((h,i)=>'<article class="pw-card"><div style="font-size:30px">'+h[1]+'</div><h3>'+String(i+1).padStart(2,'0')+' · '+h[0]+'</h3><p><b>Skill:</b> '+h[2]+'<br><b>Ultimate:</b> '+h[3]+'</p><p>'+h[4]+'<br><b>Passive:</b> '+h[5]+'</p><button data-hero="'+i+'" class="'+(i===save.hero?'pw-primary':'pw-secondary')+'">'+(i===save.hero?'CURRENT CHAMPION':'SELECT CHAMPION')+'</button></article>').join('')+'</div><div class="pw-actions"><button class="pw-secondary" id="pw-map">BACK TO MAP</button></div>'}
 function render(){header();if(save.mode==='battle')renderBattle();else if(save.mode==='upgrades')renderUpgrades();else if(save.mode==='heroes')renderHeroes();else renderMap()}
 content.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.region!==undefined){save.region=+b.dataset.region;begin()}else if(b.dataset.buy){buy(b.dataset.buy)}else if(b.dataset.hero!==undefined){save.hero=+b.dataset.hero;save.log=heroes[save.hero][0]+' selected. '+heroes[save.hero][4];persist();render()}else switch(b.id){case'pw-attack':attack();break;case'pw-skill':useSkill();break;case'pw-ultimate':useUltimate();break;case'pw-guard':guard();break;case'pw-retreat':save.mode='map';save.log='You retreated to the frontier map.';persist();render();break;case'pw-upgrades':save.mode='upgrades';render();break;case'pw-heroes':save.mode='heroes';render();break;case'pw-map':save.mode='map';render();break;case'pw-reset':if(confirm('Reset only Parallel World progress? Original game saves will not be touched.')){save={...defaults,cleared:[]};persist();render()}break}});
-document.getElementById('pw-exit').addEventListener('click',()=>{root.style.display='none'});
-window.openParallelWorld=()=>{root.style.display='block';render()};
+document.getElementById('pw-exit').addEventListener('click',()=>{stopAction();root.classList.remove('pw-fighting');root.style.display='none'});
+window.openParallelWorld=()=>{stopAction();root.classList.remove('pw-fighting');root.style.display='block';render()};
 })();
 
 </script>
