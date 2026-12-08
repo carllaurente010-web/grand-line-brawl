@@ -82,10 +82,20 @@ function glbSwitchProfile(nextProfile){
  glbProfileSwitchBusy=true;
  try{
   const currentSnapshot=glbLocalSaveSnapshot();
-  localStorage.setItem('glb_profile_data_'+current,JSON.stringify(currentSnapshot));
+  const currentProfileKey='glb_profile_data_'+current;
+  const nextProfileKey='glb_profile_data_'+nextProfile;
+  localStorage.setItem(currentProfileKey,JSON.stringify(currentSnapshot));
+  let nextSnapshot=null;try{nextSnapshot=JSON.parse(localStorage.getItem(nextProfileKey)||'null')}catch(e){}
+  // One-time migration: if this device has never had a save for the account,
+  // move the legacy guest save into that account instead of leaving a duplicate
+  // that would make the same heroes/pets appear again after logout.
+  if(current==='guest'&&nextProfile.startsWith('user_')&&!nextSnapshot&&currentSnapshot&&currentSnapshot.storage&&Object.keys(currentSnapshot.storage).length){
+   nextSnapshot=currentSnapshot;
+   localStorage.setItem(nextProfileKey,JSON.stringify(nextSnapshot));
+   localStorage.removeItem(currentProfileKey);
+  }
   const remove=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))remove.push(k)}
   remove.forEach(k=>localStorage.removeItem(k));
-  let nextSnapshot=null;try{nextSnapshot=JSON.parse(localStorage.getItem('glb_profile_data_'+nextProfile)||'null')}catch(e){}
   if(nextSnapshot)glbApplyLocalSnapshot(nextSnapshot);
   localStorage.setItem('glb_active_profile',nextProfile);
   if(typeof saveGameBackup==='function')saveGameBackup();
@@ -2006,7 +2016,7 @@ function wrapT(s,X,Y,w,sz){x.font='bold '+sz+'px sans-serif';const ws=s.split(' 
 c.addEventListener('pointerdown',e=>{e.preventDefault();const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
  for(let i=bt.length-1;i>=0;i--){const b=bt[i];if(mx>=b.X&&mx<=b.X+b.w&&my>=b.Y&&my<=b.Y+b.h){b.fn();sfx(520,.07);return}}});
 genWorld();socLoad();socFix();if(SOC&&SOC.clan){if(!SOC.clan.mine)SOC.clan=null;else{SOC.clan.mem=[];SOC.war=null}socSave()}seedChat();layoutCtl();
-function persistAllGameData(){try{socSave();svM();saveRank();localStorage.setItem('glb_mast',JSON.stringify(MAST));saveGameBackup()}catch(e){}}
+function persistAllGameData(){try{socSave();svM();saveRank();localStorage.setItem('glb_mast',JSON.stringify(MAST));localStorage.setItem('glb_best',String(Math.max(0,Number(best)||0)));localStorage.setItem('glb_endbest',String(Math.max(0,Number(bestEnd)||0)));localStorage.setItem('glb_brbest',String(Math.max(0,Number(bestBR)||0)));saveGameBackup()}catch(e){}}
 setInterval(persistAllGameData,5000);
 addEventListener('pagehide',persistAllGameData);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persistAllGameData()});
