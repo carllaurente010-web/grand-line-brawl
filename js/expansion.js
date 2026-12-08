@@ -37,7 +37,7 @@ function crewRelicBonus(){return crew.relic==='vanguard'?1.12:1}
 function crewInit(){
  cleanSlots();allies=[];
  crew.slots.forEach((id,k)=>{const b=bondOf(id),C=CH[id],up=crewUpgradeData(id),lv=Math.min(100,1+(b.level-1)*2),hp=300+lv*4+up.vitality*90;
-  allies.push({id,pl:{id,name:C.n,hero:id,lv:lv+up.power*12,pers:'friendly'},hero:id,x:Math.max(30,Math.min(W-30,p.x+(k-1)*110)),y:G,face:1,hp,max:hp,cd:Math.max(10,Math.round((32+k*9)*(1-up.haste*.055)),down:0,say:260+k*120,flash:0,tr:null,k});
+  allies.push({id,pl:{id,name:C.n,hero:id,lv:lv+up.power*12,pers:'friendly'},hero:id,x:Math.max(30,Math.min(W-30,p.x+(k-1)*110)),y:G,face:1,hp,max:hp,cd:Math.max(10,Math.round((32+k*9)*(1-up.haste*.055))),down:0,say:260+k*120,flash:0,tr:null,k});
  });
  if(typeof texts!=='undefined')allies.forEach(a=>texts.push({x:a.x,y:a.y-100,s:a.pl.name.slice(0,12)+' joins your crew!',l:80,z:14,col:'#9be79b'}));
 }
