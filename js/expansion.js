@@ -39,7 +39,7 @@ function crewInit(){
 const baseNewGame=newGame;
 newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crew.relic==='tideheart'&&p){p.maxhp=Math.round(p.maxhp*1.1);p.hp=p.maxhp}if(crew.relic==='compass'&&p)p.bb=(p.bb||1)*1.08;if(crewActive)crewInit();return r};
 const baseMkAllies=mkAllies;
-mkAllies=function(){crewInit()};
+mkAllies=function(){if(crewActive&&!raidMode){crewInit();return}baseMkAllies()};
 const basePotStep=potStep;
 potStep=function(){basePotStep();if(crewActive&&!raidMode&&state==='play'&&!paused)allyStep()};
 const baseDrawAllies=drawAllies;
@@ -54,7 +54,7 @@ FRONTIER.forEach(q=>ISL.push({n:q.name,sky:q.sky,sea:q.sea,deck:q.deck,deco:q.de
 const baseSpawn=spawn;
 spawn=function(fty){baseSpawn(fty);if((frontierIndex>=0||challengeKind==='raid')&&en.length){const e=en[en.length-1];if(e&&e.ty==='boss'&&!e._frontierNamed){const idx=frontierIndex>=0?frontierIndex:((p&&p.bossKills||0)%3),stage=frontierIndex>=0?Math.min(2,p&&p.bossKills||0):Math.min(2,p&&p.bossKills||0);e.name=frontierIndex>=0?FRONTIER_BOSSES[idx][stage]:['Ironclad Ravager','Voidstorm Leviathan','The Grandline Annihilator'][stage];e.col=frontierIndex>=0?FRONTIER_COLORS[idx][stage]:['#b26a35','#4b3c91','#b33d67'][stage];e._frontierNamed=1;e.s= Math.max(e.s||1,1.45);e.hp*=1.12;e.max=e.hp;}}};
 const baseUpdate=update;
-update=function(){baseUpdate();if(challengeKind&&state==='shop'&&p&&p.bossKills>=3&&!challengeRewarded)finishChallenge()};
+update=function(){if(state==='glbcrew'||state==='glbfrontier'||state==='glbfrontierresult'||state==='glbraidresult')return;baseUpdate();if(challengeKind&&state==='shop'&&p&&p.bossKills>=3&&!challengeRewarded)finishChallenge()};
 function finishChallenge(){
  challengeRewarded=true;crewActive=false;allies=[];raidMode=false;ctl.style.display='none';
  const isFront=frontierIndex>=0;
