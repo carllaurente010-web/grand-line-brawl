@@ -96,9 +96,15 @@ function glbSwitchProfile(nextProfile){
 function glbHandleAuthSession(session){
  const nextUser=session?.user||null;
  const nextProfile=nextUser?'user_'+nextUser.id:'guest';
+ const previousProfile=localStorage.getItem('glb_active_profile')||'guest';
  if(!glbSwitchProfile(nextProfile))return;
  glbAuthUser=nextUser;
  glbRefreshAccount();
+ if(previousProfile!==nextProfile){
+  glbAccountStatus('Save profile switched. Reloading game data…');
+  setTimeout(()=>location.reload(),0);
+  return;
+ }
  if(glbAuthUser)glbAccountStatus('Signed in as '+glbAuthUser.email+'. This account has its own save. Upload or restore to sync cloud progress.');
  else glbAccountStatus('Logged out. Guest progress loaded. Your account save stays separate.');
 }
