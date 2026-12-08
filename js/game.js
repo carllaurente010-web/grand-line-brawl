@@ -2815,4 +2815,83 @@ const glbAscBaseNewGame=newGame;
 newGame=function(){glbAscBaseNewGame.apply(this,arguments);if(p&&glbAsc.rank>0){p.atk=Math.max(1,Math.floor((p.atk||1)*(1+glbAsc.damage/100)));if(typeof p.max==='number'){p.max=Math.floor(p.max*(1+glbAsc.defense/100));p.hp=Math.min(p.max,Math.floor((p.hp||p.max)*(1+glbAsc.defense/100)))}}};
 window.glbAscensionStatus=()=>({rank:glbAsc.rank,damage:glbAsc.damage,defense:glbAsc.defense,berryBonus:glbAsc.berries,relicQuality:glbAsc.relic,startingPower:glbAsc.start,unlocked:glbAscUnlocked(),records:{...glbAsc.records}});
 
+/* GLB EXPEDITION V14 PHASE 2 — map, danger ladder, boss chapter, local records */
+const GLB_EXP_KEY='glb_expedition_v14';
+let glbExp=load(GLB_EXP_KEY,{danger:1,node:0,clears:0,records:{runs:0,bestDanger:1,bosses:[]},lastReward:0});
+glbExp.danger=Math.max(1,Math.min(50,Number(glbExp.danger)||1));
+glbExp.records=glbExp.records&&typeof glbExp.records==='object'?glbExp.records:{runs:0,bestDanger:1,bosses:[]};
+glbExp.records.bosses=Array.isArray(glbExp.records.bosses)?glbExp.records.bosses:[];
+let glbExpRun=false,glbExpNode=0,glbExpBossIndex=-1,glbExpHazard=0,glbExpHazardX=0;
+const GLB_EXP_NODES=[
+ ['BATTLE','Standard enemy encounter','⚔'],['ELITE BATTLE','Elite enemy encounter','✦'],['SHOP','Spend berries for a run boost','◆'],['MYSTERY EVENT','A random voyage event','?'],['RELIC TRIAL','Risk a challenge for a relic reward','◇'],['BOSS CAMP','A named boss encounter','☠'],['REST STOP','Recover before the next battle','✚'],['BATTLE','Standard enemy encounter','⚔'],['ELITE BATTLE','Elite enemy encounter','✦'],['FINAL CONQUEST','Defeat the chapter boss','👑']
+];
+const GLB_EXP_BOSSES=[
+ {name:'THE VOID ADMIRAL',color:'#a58cff',hp:1.7,dmg:1.25,desc:'Void pressure · shifting danger zones'},
+ {name:'TEMPEST COLOSSUS',color:'#62d9e8',hp:2,dmg:1.4,desc:'Storm pressure · periodic arena hazards'},
+ {name:'AXIOM CROWN',color:'#ffd36a',hp:2.5,dmg:1.55,desc:'Adaptive pressure · stronger final phase'}
+];
+function glbExpSave(){try{localStorage.setItem(GLB_EXP_KEY,JSON.stringify(glbExp));saveGameBackup()}catch(e){}}
+function glbExpReward(mult=1){const berry=Math.floor((18000+glbExp.danger*3200)*mult);BANK+=berry;try{localStorage.setItem('glb_bank',String(BANK))}catch(e){}glbExp.lastReward=berry;glbExp.records.runs++;glbExp.records.bestDanger=Math.max(glbExp.records.bestDanger,glbExp.danger);glbExpSave();if(typeof toasts!=='undefined')toasts.push({n:'EXPEDITION REWARD',d:'+'+berry.toLocaleString()+' Berries',l:210,ic:'🧭'})}
+function glbExpFinish(win){
+ glbExpRun=false;
+ if(win){glbExp.clears++;glbExpReward(glbExpNode===9?3:1);if(glbExpBossIndex>=0&&!glbExp.records.bosses.includes(glbExpBossIndex)){glbExp.records.bosses.push(glbExpBossIndex)}}
+ state='glbexpedition';paused=false;glbExpSave();
+}
+function glbExpStartNode(i){
+ glbExpNode=i;const type=GLB_EXP_NODES[i][0];
+ if(type==='SHOP'){if(BANK>=25000){BANK-=25000;try{localStorage.setItem('glb_bank',String(BANK))}catch(e){};p=null;glbExpReward(.55)}else glbExp.lastReward=0;return}
+ if(type==='MYSTERY EVENT'){const r=Math.random();if(r<.34){BANK+=30000;glbExp.lastReward=30000}else if(r<.67){glbExp.danger=Math.min(50,glbExp.danger+1);glbExp.lastReward=0}else{glbExp.lastReward=1}try{localStorage.setItem('glb_bank',String(BANK))}catch(e){}glbExpSave();return}
+ if(type==='REST STOP'){glbExp.lastReward=2;glbExpSave();return}
+ if(type==='RELIC TRIAL'){glbExp.lastReward=3;glbExpSave();return}
+ glbExpBossIndex=type==='FINAL CONQUEST'?2:type==='BOSS CAMP'?((glbExp.clears%2)?1:0):-1;
+ glbExpRun=true;glbExpHazard=0;
+ newGame(ch,'bossrush');
+}
+function glbExpDraw(){
+ bt=[];x.fillStyle='#07101f';x.fillRect(0,0,W,H);
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#183d53');g.addColorStop(.5,'#111c35');g.addColorStop(1,'#090d1a');x.fillStyle=g;x.fillRect(0,0,W,H);
+ tx('EXPEDITION MAP',W/2,34,29,'#8ee9f0');tx('10-NODE VOYAGE  ·  LOCAL PROGRESSION',W/2,57,11,'#c7d8e9');
+ btn(18,12,92,30,'◀ BACK',()=>{state='title'},'#37474f',11);
+ tx('DANGER LEVEL',W/2,91,13,'#ffd66b');tx('LEVEL '+glbExp.danger+' / 50',W/2,119,22,'#fff');
+ btn(W/2-145,133,58,32,'−',()=>{glbExp.danger=Math.max(1,glbExp.danger-1);glbExpSave()},'#46536b',18);
+ btn(W/2+87,133,58,32,'+',()=>{glbExp.danger=Math.min(50,glbExp.danger+1);glbExpSave()},'#8b5c37',18);
+ tx('Enemy HP +'+(glbExp.danger*8)+'%   Damage +'+(glbExp.danger*3)+'%   Speed +'+(glbExp.danger)+'%',W/2,185,11,'#b9cde2');
+ GLB_EXP_NODES.forEach((n,i)=>{const col=i%2,row=Math.floor(i/2),xx=64+col*(W/2-80),yy=205+row*53;const active=i===glbExp.node;rr(xx,yy,W/2-110,43,9,active?'#274c62':'#14243a',active?'#8ee9f0':'#455b78',active?2:1);tx(n[2]+'  '+(i+1)+'. '+n[0],xx+12,yy+17,12,active?'#ffe08a':'#fff','left');tx(n[1],xx+12,yy+33,9,'#b5c9df','left');btn(xx+W/2-190,yy+7,64,29,'GO',()=>{glbExpStartNode(i);if(glbExpRun){return}if(n[0]==='SHOP'){if(glbExp.lastReward){glbExp.lastReward=0;glbExpSave()}}else if(n[0]==='REST STOP'){glbExp.lastReward=0;glbExpSave()}else if(n[0]==='RELIC TRIAL'){glbExp.lastReward=0;glbExpSave()}},'#286d70',10)});
+ tx('Runs '+glbExp.records.runs+'   Clears '+glbExp.clears+'   Best Danger '+glbExp.records.bestDanger,W/2,488,11,'#d4e4f5');
+ tx('Bosses defeated: '+glbExp.records.bosses.length+' / 3',W/2,507,10,'#a9c5df');
+}
+const glbExpPrevDraw=draw;
+draw=function(){
+ if(state==='glbexpedition'){glbExpDraw();return}
+ glbExpPrevDraw();
+ if(state==='title')btn(W-220,54,198,34,'🧭 EXPEDITION',()=>{state='glbexpedition'},'#287b86',13);
+};
+const glbExpPrevUpdate=update;
+update=function(){
+ if(state==='glbexpedition')return;
+ if(glbExpRun&&state==='play'&&!paused){
+  glbExpHazard++;
+  if(glbExpHazard%360===0){glbExpHazardX=80+Math.random()*(W-160);if(typeof texts!=='undefined')texts.push({x:glbExpHazardX,y:G-65,s:'DANGER ZONE!',l:55,z:18,col:'#ffd36a'});}
+  if(glbExpHazard%360>=300&&glbExpHazard%360<=315&&p&&Math.abs(p.x-glbExpHazardX)<72&&p.inv<=0){p.hp=Math.max(1,p.hp-Math.max(1,Math.floor(p.maxhp*.035)));p.inv=22;if(typeof texts!=='undefined')texts.push({x:p.x,y:p.y-75,s:'HAZARD!',l:35,z:15,col:'#ff9d70'});}
+ }
+ glbExpPrevUpdate();
+};
+const glbExpPrevSpawn=spawn;
+spawn=function(fty){
+ glbExpPrevSpawn(fty);
+ if(!glbExpRun)return;
+ const e=en[en.length-1];if(!e)return;
+ const d=glbExp.danger;
+ if(e.ty!=='dummy'){const hm=1+d*.08,dm=1+d*.03;e.hp=Math.min(GAME_STAT_CAP,e.hp*hm);e.max=e.hp;e.dmg=Math.min(GAME_STAT_CAP,e.dmg*dm);e.sp*=1+d*.01}
+ if(e.ty==='boss'&&glbExpBossIndex>=0){
+  const b=GLB_EXP_BOSSES[glbExpBossIndex];e.name=b.name;e.col=b.color;e.hp=Math.min(GAME_STAT_CAP,e.hp*b.hp*(1+d*.025));e.max=e.hp;e.dmg=Math.min(GAME_STAT_CAP,e.dmg*b.dmg);e.customBoss='ascension_'+glbExpBossIndex;
+  if(typeof texts!=='undefined')texts.push({x:W/2,y:120,s:b.name,l:110,z:25,col:b.color});
+ }
+};
+const glbExpPrevAfterBoss=afterBoss;
+afterBoss=function(){if(glbExpRun){glbExpFinish(true);return}glbExpPrevAfterBoss()};
+const glbExpPrevCashOut=cashOut;
+cashOut=function(){if(glbExpRun){glbExpFinish(false);return}glbExpPrevCashOut()};
+window.glbExpeditionStatus=()=>({danger:glbExp.danger,clears:glbExp.clears,records:{...glbExp.records},bosses:GLB_EXP_BOSSES.map((b,i)=>({name:b.name,defeated:glbExp.records.bosses.includes(i)}))});
+
 })();
