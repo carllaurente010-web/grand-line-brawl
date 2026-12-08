@@ -87,7 +87,8 @@ canvas{display:block;touch-action:none}
 <script>
 /* Global mastery bridge: queues XP until the mastery module loads. */
 window.__glbMasteryQueue=window.__glbMasteryQueue||[];
-window.addHeroMastery=window.addHeroMastery||function(id,xp){window.__glbMasteryQueue.push([id,Number(xp)||0]);};
+var addHeroMastery = window.addHeroMastery || function(id,xp){window.__glbMasteryQueue.push([id,Number(xp)||0]);};
+window.addHeroMastery=addHeroMastery;
 
 let lastTs=0,accT=0,lastDr=0,drAvg=16.7,lowCnt=0,lowFx=false,sfxN=0,lastRender=0;
 /* Embedded from js/game.js */
