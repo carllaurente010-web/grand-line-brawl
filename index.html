@@ -159,7 +159,17 @@ const SHOP=[
 {n:'Thorns',d:'Reflect +12 dmg on hit',base:110,fn:()=>p.thornb=(p.thornb||0)+12},
 {n:'Wave Heal',d:'+15 HP on wave clear',base:105,fn:()=>p.wheal=(p.wheal||0)+15},
 {n:'Boss Bane',d:'+12% vs Boss & Elite',base:145,fn:()=>p.bossm=(p.bossm||1)+.12},
-{n:'Rations',d:'Full heal',base:60,flat:1,fn:()=>{p.hp=p.maxhp;if(pet){pet.hp=pet.max;pet.down=0}}}];
+{n:'Rations',d:'Full heal',base:60,flat:1,fn:()=>{p.hp=p.maxhp;if(pet){pet.hp=pet.max;pet.down=0}}},
+{n:'Haki Reservoir',d:'Instantly gain 25 Haki',base:125,fn:()=>p.haki=Math.min(100,p.haki+25)},
+{n:'Boss Breaker',d:'+15% damage against bosses',base:175,fn:()=>p.bossm=(p.bossm||1)+.15},
+{n:'Pet Bond',d:'+15% pet power',base:145,fn:()=>{if(pet)pet.pw=Math.min(2,(pet.pw||.9)*1.15)}},
+{n:'Parry Window',d:'+3 frames to your parry window',base:155,fn:()=>p.parryb=(p.parryb||0)+3},
+{n:'Dash Tuning',d:'Dash cooldown reduced by 12%',base:135,fn:()=>p.dashm=(p.dashm||1)*.88},
+{n:'Battle Focus',d:'+10% attack speed',base:165,fn:()=>p.as=Math.min(2.8,(p.as||1)*1.1)},
+{n:'Treasure Sense',d:'+20% berries earned',base:130,fn:()=>p.bb=(p.bb||1)+.2},
+{n:'Second Wind',d:'+12 HP restored after each wave',base:150,fn:()=>p.wheal=(p.wheal||0)+12},
+{n:'Guard Master',d:'+8% damage reduction',base:160,fn:()=>p.armor=Math.min(.65,(p.armor||0)+.08)},
+{n:'Precision',d:'+5% critical chance',base:150,fn:()=>p.critb=(p.critb||0)+.05}];
 const RANKS=['Warrior','Elite','Master','Grandmaster','Epic','Legend','Mythic','Mythical Honor'];
 let rankData=jpar('glb_rank',{tier:0,stars:0,wins:0,losses:0}),rankMode=false,rankResolved=false,rankWon=false;
 function saveRank(){try{localStorage.setItem('glb_rank',JSON.stringify(rankData))}catch(e){}}
@@ -168,7 +178,7 @@ function rankLabel(){return RANKS[Math.max(0,Math.min(7,rankData.tier))]}
 function resolveRank(){if(!rankMode||rankResolved)return;rankResolved=true;const won=!!rankWon;if(won){rankData.wins++;rankData.stars++;if(rankData.stars>=5){rankData.stars=0;if(rankData.tier<7)rankData.tier++;}toasts.push({n:'RANKED WIN',d:'Star earned · '+rankLabel(),l:240,ic:'🏆'});}else{rankData.losses++;rankData.stars=Math.max(0,rankData.stars-1);toasts.push({n:'RANKED LOSS',d:'One star lost · '+rankLabel(),l:240,ic:'⚔️'});}saveRank();}
 function exportLocalSave(){const data={version:1,exportedAt:new Date().toISOString(),storage:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_'))data.storage[k]=localStorage.getItem(k);}const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='grand-line-brawl-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function importLocalSave(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=()=>{const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.storage||typeof data.storage!=='object')throw new Error('Invalid save file');Object.keys(data.storage).forEach(k=>{if(k.startsWith('glb_'))localStorage.setItem(k,String(data.storage[k]))});alert('Save imported. The game will reload now.');location.reload()}catch(e){alert('Could not import this save file.')}};reader.readAsText(file)};input.click();}
-let state='title',paused=false,ch=0,p,en=[],coins=[],parts=[],bul=[],shots=[],texts=[],wave=1,score=0,spawnLeft,boss,shake,flash,flashC,t=0,combo=0,comboT=0,clearT=0,best=+localStorage.getItem('glb_best')||0,newBest=false,bt=[],lv=new Array(24).fill(0),bossSpawned=false;
+let state='title',paused=false,ch=0,p,en=[],coins=[],parts=[],bul=[],shots=[],texts=[],wave=1,score=0,spawnLeft,boss,shake,flash,flashC,t=0,combo=0,comboT=0,clearT=0,best=+localStorage.getItem('glb_best')||0,newBest=false,bt=[],lv=new Array(40).fill(0),bossSpawned=false;
 let pups=[],buff=0,hs=0,zm=1,fx=[],gMode='story',bestEnd=+localStorage.getItem('glb_endbest')||0,bestBR=+localStorage.getItem('glb_brbest')||0,codexTab=0,codexPage=0;
 let MUTE=localStorage.getItem('glb_mute')==='1',ev=null,evT=0,hz=[],AS=jpar('glb_ach',{}),toasts=[];
 const EVN={berry:'💰 Berry Storm',frenzy:'😡 Frenzy',breeze:'🍃 Healing Breeze',cannon:'💣 Cannon Barrage',lowgrav:'🌙 Low Gravity',meteor:'☄️ Meteor Shower',gravwell:'🕳️ Gravity Well',squall:'⚡ Thunder Squall',whirl:'🌀 Whirlpool',fury:'🔥 Blood Fury'},EVD={berry:'Berries rain from the sky!',frenzy:'Enemies are faster — berries are doubled!',breeze:'You and your pet slowly heal.',cannon:'Dodge the red circles — they hurt enemies too!',lowgrav:'Floaty jumps — fly over everything!',meteor:'Meteors fall fast — keep moving!',gravwell:'A black hole drags everyone to the middle.',squall:'Lightning strikes random enemies!',whirl:'Strong currents pull enemies to center!',fury:'Everyone deals +30% damage, +50% Haki gain!'};
