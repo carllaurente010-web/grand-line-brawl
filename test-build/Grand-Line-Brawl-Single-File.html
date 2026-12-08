@@ -2508,7 +2508,7 @@ window.glbExpansionStatus=function(){return{crew:crew.slots.map(i=>CH[i]?.n),bon
 </script>
 <script>
 /* Embedded from js/new-world.js */
-/* Grand Line Brawl — New World 2.0
+/* Grand Line Brawl — New World 2.2
    Offline-first expansion. No item drops or equipment loot are added. */
 (function(){
 'use strict';
@@ -2521,7 +2521,9 @@ const ISLANDS=[
  {name:"World's End",tag:'THE LAST HORIZON',sky:['#090e2c','#543b78'],color:'#ffdf8b',weather:'void',rep:2.15,bosses:['The Drowned Admiral','Void-Eater Nox','World Ender']},
  {name:'The Lost Throne',tag:'SECRET ENDGAME',sky:['#160d26','#8b315e'],color:'#ff9fcf',weather:'eclipse',rep:2.6,bosses:['The Nameless King','Abyssal Sovereign','The Last Captain']}
 ];
-let prog=load(KEY,{unlocked:0,clears:[0,0,0,0,0,0],rep:0,secret:false,weekly:{week:'',clear:0},titles:[],bestBoss:0});
+let prog=load(KEY,{unlocked:0,clears:[0,0,0,0,0,0],rep:0,secret:false,weekly:{week:'',clear:0},titles:[],bestBoss:0,difficulty:0});
+prog.difficulty=Math.max(0,Math.min(2,Number(prog.difficulty)||0));
+const DIFF=[{name:'NORMAL',hp:1,dmg:1,sp:1,reward:1},{name:'HARD',hp:1.55,dmg:1.22,sp:1.08,reward:1.7},{name:'NIGHTMARE',hp:2.25,dmg:1.6,sp:1.16,reward:2.8}];
 let mastery=load(MAST,{});
 let page=0,activeIsland=-1,inBattle=false,battleKind='island',resultText='',hazardTick=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog));localStorage.setItem(MAST,JSON.stringify(mastery))}catch(e){}};
@@ -2533,7 +2535,7 @@ function addRep(n){prog.rep=Math.max(0,(Number(prog.rep)||0)+n);save()}
 function currentLevel(){return typeof glbPlayerLevel==='function'?glbPlayerLevel():1}
 function openWorld(){page=0;state='glbnewworld';ctl.style.display='none'}
 function startIsland(i,kind='island'){
- if(i<0||i>=ISLANDS.length||i>prog.unlocked)return;
+ if(i<0||i>=ISLANDS.length||(i>prog.unlocked&&!(i===5&&prog.secret)))return;
  if(i===5&&!prog.secret)return;
  activeIsland=i;battleKind=kind;inBattle=true;resultText='';
  newGame(ch,'bossrush');
@@ -2542,14 +2544,14 @@ function finishWorld(won){
  if(!inBattle)return;
  inBattle=false;ctl.style.display='none';
  if(won){
-  const q=ISLANDS[activeIsland],gain=Math.round(30000*q.rep),pearls=Math.max(8,Math.round(8*q.rep));
+  const q=ISLANDS[activeIsland],mult=DIFF[prog.difficulty].reward*(battleKind==='weekly'?1.4:1),gain=Math.round(30000*q.rep*mult),pearls=Math.max(8,Math.round(8*q.rep*mult));
   prog.clears[activeIsland]=Math.max(1,prog.clears[activeIsland]||0);
   if(activeIsland<5)prog.unlocked=Math.max(prog.unlocked,Math.min(4,activeIsland+1));
   if(prog.clears.slice(0,5).every(Boolean))prog.secret=true;
-  addRep(Math.round(100*q.rep));
+  addRep(Math.round(100*q.rep*mult));
   if(typeof BANK==='number'){BANK+=gain;localStorage.setItem('glb_bank',String(BANK))}
   if(typeof SOC!=='undefined'){SOC.pearls=(SOC.pearls||0)+pearls;if(typeof socSave==='function')socSave()}
-  addHeroMastery(ch,180+activeIsland*45);
+  addHeroMastery(ch,Math.round((180+activeIsland*45)*mult));
   if(typeof toasts!=='undefined')toasts.push({n:'NEW WORLD CONQUERED',d:'+'+gain.toLocaleString()+' Berries · +'+pearls+' Pearls · Hero mastery increased',l:280,ic:'✦'});
   resultText='ISLAND CLEARED · +'+gain.toLocaleString()+' BERRIES · +'+pearls+' PEARLS';
   prog.titles=Array.isArray(prog.titles)?prog.titles:[];
@@ -2583,7 +2585,7 @@ function drawHub(){
   if(prog.clears[i])txSafe('✓',X+302,Y+22,18,'#9be79b');
  });
  btn(18,414,92,34,'◀ PAGE',()=>page=Math.max(0,page-1),'#455a8c',11);
- txSafe((page+1)+' / 2',W/2,436,12,'#dfe9f5');
+ btn(W/2-145,414,290,34,'PAGE '+(page+1)+'/2  ·  '+DIFF[prog.difficulty].name,()=>{prog.difficulty=(prog.difficulty+1)%DIFF.length;save();if(typeof toasts!=='undefined')toasts.push({n:DIFF[prog.difficulty].name+' DIFFICULTY',d:'Enemy strength and expedition rewards updated',l:180,ic:'⚔'})},prog.difficulty===2?'#9b3155':prog.difficulty===1?'#9a632b':'#455a8c',12);
  btn(W-110,414,92,34,'PAGE ▶',()=>page=Math.min(1,page+1),'#455a8c',11);
  const wk=weekKey(),done=prog.weekly?.week===wk&&prog.weekly?.clear;
  btn(W/2-160,452,320,34,done?'WEEKLY RAID CLEARED':'WEEKLY RAID · 3 BOSS PHASES',startWeekly,done?'#45505e':'#8054a5',12);
@@ -2611,12 +2613,15 @@ function drawWeather(){
  x.restore();
 }
 const baseDmg=dmg;
-dmg=function(e,value,dir,slow,opts){const m=heroMastery(ch),before=e&&e.hp,boost=1+Math.min(.12,(m.level-1)*.0025);const out=baseDmg(e,value*boost,dir,slow,opts);if(e&&before>0&&e.hp<before&&m.level<50){m.xp+=.15;while(m.level<50&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[ch]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}return out};
+dmg=function(e,value,dir,slow,opts){const m=heroMastery(ch),before=e&&e.hp,boost=1+Math.min(.12,(m.level-1)*.0025);const out=baseDmg(e,value*boost,dir,slow,opts);if(e&&before>0&&e.hp<before&&m.level<100){m.xp+=.15;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[ch]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}return out};
 const baseSpawn=spawn;
 spawn=function(fty){
  baseSpawn(fty);
  if(!inBattle||!en.length)return;
- const e=en[en.length-1],q=ISLANDS[activeIsland];if(!e||e.ty!=='boss'||!q)return;
+ const e=en[en.length-1],q=ISLANDS[activeIsland];if(!e)return;
+ const diff=DIFF[prog.difficulty]||DIFF[0];
+ if(!e._nwDiff){e.hp*=diff.hp;e.max=e.hp;e.dmg*=diff.dmg;e.sp*=diff.sp;e._nwDiff=1}
+ if(e.ty!=='boss'||!q)return;
  const phase=Math.min(2,Number(p?.bossKills)||0),scale=q.rep*(battleKind==='weekly'?1.4:1);
  e.name=q.bosses[phase];e.col=q.color;e.s=Math.max(e.s||1,1.75+phase*.12);
  e.hp*=scale*(1.22+phase*.18);e.max=e.hp;e.dmg*=1.2+phase*.16;e.sp*=1.08+phase*.08;
@@ -2649,7 +2654,7 @@ draw=function(){
  if(state==='glbnewworldresult'){bt=[];drawResult();return}
  baseDraw();
  if(state==='glbfrontier'){
-  btn(W-270,10,245,34,'⚔ THE NEW WORLD 2.0',openWorld,'#8054a5',13);
+  btn(W-270,10,245,34,'⚔ THE NEW WORLD 2.2',openWorld,'#8054a5',13);
  }
  if(state==='play'&&inBattle)drawWeather();
 };
