@@ -394,6 +394,7 @@ const SHOP=[
 {n:'Power',d:'+20% damage',base:150,fn:()=>p.dm*=1.2},
 {n:'Special Training',d:'+8% special ability damage',base:120,fn:()=>p.specialDmg=(p.specialDmg||1)*1.08},
 
+{n:'Removed Speed Upgrade',d:'',base:100,hidden:true,fn:()=>{}},
 {n:'Gold Rush',d:'+10% wave berries',base:90,fn:()=>p.bb=(p.bb||1)+.1},
 {n:'Pet Power',d:'Small pet damage boost',base:110,fn:()=>{if(pet){pet.pw=Math.min(1.6,(pet.pw||.9)*1.12);pet.max=110+8*(pet.lvl-1);pet.hp=Math.min(pet.max,pet.hp)}}},
 {n:'Armor',d:'-10% damage taken',base:130,fn:()=>p.armor=Math.min(.5,(p.armor||0)+.1)},
