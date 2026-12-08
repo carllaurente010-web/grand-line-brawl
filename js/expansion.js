@@ -63,15 +63,15 @@ spawn=function(fty){baseSpawn(fty);if((frontierIndex>=0||challengeKind==='raid')
 const baseUpdate=update;
 update=function(){if(state==='glbcrew'||state==='glbfrontier'||state==='glbfrontierresult'||state==='glbraidresult')return;baseUpdate();if(crewActive&&state==='play'&&!paused&&!raidMode)allyStep();if(challengeKind&&state==='shop'&&p&&p.bossKills>=3&&!challengeRewarded)finishChallenge()};
 function finishChallenge(){
- challengeRewarded=true;crewActive=false;allies=[];raidMode=false;ctl.style.display='none';
+ challengeRewarded=true;crewActive=false;allies=[];raidMode=false;window.glbSoloRaid=false;ctl.style.display='none';
  const isFront=frontierIndex>=0;
  if(isFront){frontier.clears[frontierIndex]=Math.max(frontier.clears[frontierIndex]||0,1);frontier.unlocked=Math.min(2,Math.max(frontier.unlocked,frontierIndex+1));const relic=['vanguard','tideheart','compass'][frontierIndex];if(!frontier.relics.includes(relic))frontier.relics.push(relic);saveFrontier();BANK+=60000;SOC.pearls=(SOC.pearls||0)+40;localStorage.setItem('glb_bank',String(BANK));socSave();challengeRewarded=true;state='glbfrontierresult';}
  else{BANK+=100000;SOC.pearls=(SOC.pearls||0)+75;localStorage.setItem('glb_bank',String(BANK));socSave();state='glbraidresult'}
 }
 function beginFrontier(i){if(i>frontier.unlocked)return;frontierIndex=i;challengeKind='frontier';frontierBoss=0;challengeRewarded=false;newGame(ch,'bossrush');}
-function beginRaid(){frontierIndex=-1;challengeKind='raid';challengeRewarded=false;newGame(ch,'bossrush');}
+function beginRaid(){frontierIndex=-1;challengeKind='raid';challengeRewarded=false;window.glbSoloRaid=true;crewActive=false;allies=[];newGame(ch,'bossrush');}
 function beginEndless(){frontierIndex=-1;challengeKind='';crewActive=true;newGame(ch,'endless')}
-function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';crewShop=false;allies=[];state='select';ctl.style.display='none';}
+function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';crewShop=false;allies=[];window.glbSoloRaid=false;state='select';ctl.style.display='none';}
 let crewPage=0,crewSlot=0,crewUpgradeId=-1;
 let crewShop=false,crewShopPage=0;
 function buyCrewRecruit(id){const price=crewRecruitPrice(id);if(recruits.includes(id)||heroOwned(id)||Number(SOC.pearls||0)<price)return;SOC.pearls-=price;recruits.push(id);saveRecruits();socSave();cleanSlots();toasts.push({n:CH[id].n+' recruited!',d:'Crew companion unlocked · add them to a crew slot',l:260,ic:CH[id].e||'⚓'});sfx(800,.3,'sine',.07,500)}
@@ -158,7 +158,7 @@ draw=function(){
  }
 };
 const baseCashOut=cashOut;
-cashOut=function(){crewActive=false;frontierIndex=-1;challengeKind='';allies=[];baseCashOut()};
+cashOut=function(){crewActive=false;frontierIndex=-1;challengeKind='';allies=[];window.glbSoloRaid=false;baseCashOut()};
 window.glbExpansionStatus=function(){return{crew:crew.slots.map(i=>CH[i]?.n),bonds:Object.keys(bonds).length,frontier:frontier.unlocked,relics:frontier.relics.slice()}};
 })();
 
