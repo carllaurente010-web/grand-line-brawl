@@ -2001,7 +2001,7 @@ function draw(){bt=[];x.save();if(shake>0){if(SHK)x.translate((Math.random()-.5)
    bt.push({X,Y,w,h,fn:()=>{if(!lock){ch=i;sfx(500,.1)}}});
    if(lock){rr(X,Y,w,h,18,'#000d');tx('🔒',X+w/2,Y+70,40,'#fff','center',false);tx(C.n,X+w/2,Y+120,17);if(C.lk)wrapT((C.lkt||'Locked'),X+w/2,Y+170,w-24,13);else{tx('🦪 '+C.price,X+w/2,Y+170,22,'#ffd23f');btn(X+14,Y+200,w-28,46,'BUY',()=>buyHero(i),SOC.pearls>=C.price?'#e3353a':'#555',22)}}});
   btn(130+OX-100,425,250,56,'PET: '+PN[petSel],nextPet,'#455a8c',18);tx(PD[petSel],255+OX-100,493,11,'#dfe9f5');
-  btn(W/2-110,425,220,56,'START',()=>{if(heroOwned(ch))newGame(ch)},heroOwned(ch)?'#2e9e4f':'#555',26);btn(390,425,150,56,'🎯 BOUNTY HUNT',()=>{if(heroOwned(ch))newGame(ch,'bounty')},heroOwned(ch)?'#087e8b':'#555',14);btn(670,425,60,56,'◀',()=>{selPage=(selPage+pages-1)%pages},'#37474f',24);btn(740,425,60,56,'▶',()=>{selPage=(selPage+1)%pages},'#37474f',24);tx((selPage+1)+'/'+pages,735,418,12,'#dfe9f5','center',false);
+  btn(W/2-110,425,220,56,'START',()=>{if(heroOwned(ch))newGame(ch)},heroOwned(ch)?'#2e9e4f':'#555',26);btn(278,425,145,56,'🎯 BOUNTY HUNT',()=>{if(heroOwned(ch))newGame(ch,'bounty')},heroOwned(ch)?'#087e8b':'#555',14);btn(670,425,60,56,'◀',()=>{selPage=(selPage+pages-1)%pages},'#37474f',24);btn(740,425,60,56,'▶',()=>{selPage=(selPage+1)%pages},'#37474f',24);tx((selPage+1)+'/'+pages,735,418,12,'#dfe9f5','center',false);
   btn(810,425,120,56,selOwn?'OWNED: ON':'OWNED: OFF',()=>{selOwn=!selOwn;selPage=0},selOwn?'#2e9e4f':'#455a64',12);btn(940,425,120,56,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='heroes'},'#f9a825',16)}
  else if(state==='rank'){drawRank()}
  else if(state==='rankresult'){drawRankResult()}
