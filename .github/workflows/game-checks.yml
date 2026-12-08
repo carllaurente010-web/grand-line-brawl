@@ -24,14 +24,16 @@ jobs:
           node-version: 22
 
       - name: Check JavaScript syntax
-        run: node --check js/game.js
+        run: |
+          node --check js/game.js
+          node --check js/expansion.js
 
       - name: Check required game files and HTML references
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, existsSync, statSync } from 'node:fs';
 
-          const required = ['index.html', 'css/style.css', 'js/game.js'];
+          const required = ['index.html', 'css/style.css', 'js/game.js', 'js/expansion.js'];
           for (const file of required) {
             if (!existsSync(file) || statSync(file).size === 0) {
               console.error(`Missing or empty required file: ${file}`);
@@ -40,7 +42,7 @@ jobs:
           }
 
           const html = readFileSync('index.html', 'utf8');
-          for (const asset of ['./css/style.css', './js/game.js']) {
+          for (const asset of ['./css/style.css', './js/game.js', './js/expansion.js']) {
             if (!html.includes(asset)) {
               console.error(`index.html does not reference ${asset}`);
               process.exitCode = 1;
