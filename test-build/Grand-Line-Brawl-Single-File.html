@@ -2607,7 +2607,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog));localStorage.
 function load(k,d){try{const q=JSON.parse(localStorage.getItem(k)||'null');return q&&typeof q==='object'?q:d}catch(e){return d}}
 function weekKey(){const d=new Date(),u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const y=u.getUTCFullYear(),start=new Date(Date.UTC(y,0,1));return y+'-'+String(Math.ceil((((u-start)/86400000)+1)/7)).padStart(2,'0')}
 function heroMastery(id){const k=String(id);if(!mastery[k])mastery[k]={xp:0,level:1};return mastery[k]}
-function window.addHeroMastery(id,xp){const m=heroMastery(id);m.xp+=xp;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[id]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}
+function addHeroMastery(id,xp){const m=heroMastery(id);m.xp+=xp;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[id]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}
 window.heroMastery=heroMastery;window.addHeroMastery=addHeroMastery;try{const q=window.__glbMasteryQueue||[];for(const v of q)addHeroMastery(v[0],v[1]);q.length=0}catch(e){}
 function addRep(n){prog.rep=Math.max(0,(Number(prog.rep)||0)+n);save()}
 function currentLevel(){return typeof glbPlayerLevel==='function'?glbPlayerLevel():1}
