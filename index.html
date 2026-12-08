@@ -14,6 +14,16 @@ canvas{display:block;touch-action:none}
 .low-gfx .b{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 2px 6px #0008,inset 0 1px 1px #ffffff30!important}
 .low-gfx #wrap canvas{filter:none!important}
 @media(prefers-reduced-motion:reduce){.b{transition:none!important;animation:none!important}.b.on{transform:none!important}}
+@media (max-width:900px) and (orientation:landscape){
+ #news{padding:8px}
+ #news .card{width:min(620px,96vw);max-height:84dvh;padding:14px;border-radius:16px}
+ #news h2{font-size:22px}
+ #news p,#news ul{font-size:13px;line-height:1.35}
+ #news button{margin-top:10px;padding:11px;font-size:15px}
+ #accountPanel{padding:8px}
+ #accountCard{max-height:88dvh;padding:14px;border-radius:14px}
+ #accountCard h2{font-size:20px}
+}
 @media(max-height:520px){#l,#r{width:68px;height:68px}#a{width:92px;height:92px}#j,#d,#g{width:62px;height:62px}}
 #l{left:14px;bottom:20px;width:78px;height:78px;font-size:26px}#r{left:106px;bottom:20px;width:78px;height:78px;font-size:26px}
 #a{right:16px;bottom:18px;width:104px;height:104px;background:radial-gradient(#ff6b6bcc,#c0392b88);font-size:16px}
@@ -908,6 +918,42 @@ CH.slice(-10).forEach((C,i)=>{C.customKitId=i;C.customKit=1});
 const ASTRAL_WRAITH=CH.length;
 CH.push({n:'Astral Wraith',tag:'Star-forged blade dancer',desc:'A twin-comet duelist who folds starlight into crescent blades. Special: EVENT HORIZON.',col:'#34205f',acc:'#6fffe9',type:'slash',dmg:27,rate:15,sp:'EVENT HORIZON',spk:['nova','gravity','shadow'],fin:'slash',price:2650,hat:'star',e:'🌌',ult:'EVENT HORIZON',spd:1.08,crit:.12,pd:82,mel:1});
 EMO.push('🌌');ULTN.push('EVENT HORIZON');HATS.push('star');
+/* Hero economy v2: every paid hero has a clear price tier and permanent combat passive. */
+(function configureHeroEconomy(){
+ const paid=CH.map((C,i)=>({C,i})).filter(v=>v.i>=2&&!v.C.lk);
+ const maxRank=Math.max(1,paid.length-1);
+ paid.forEach(({C},rank)=>{
+  const progress=rank/maxRank;
+  const price=Math.round((1000*Math.pow(1200,progress))/100)*100;
+  const tier=price<=10000?0:price<=60000?1:price<=250000?2:3;
+  const bonuses=[
+   {dmg:.04,hp:8,spd:0,crit:0,arm:0,ls:0,haki:0,berry:0},
+   {dmg:.08,hp:16,spd:.025,crit:.02,arm:.015,ls:.005,haki:.03,berry:.02},
+   {dmg:.12,hp:28,spd:.045,crit:.04,arm:.03,ls:.01,haki:.06,berry:.04},
+   {dmg:.16,hp:42,spd:.065,crit:.07,arm:.05,ls:.015,haki:.10,berry:.06}
+  ][tier];
+  C.price=price;C.shopTier=tier;
+  C.dmgm=(C.dmgm||1)*(1+bonuses.dmg);
+  C.hp=(C.hp||0)+bonuses.hp;
+  C.spd=(C.spd||1)*(1+bonuses.spd);
+  C.crit=(C.crit||0)+bonuses.crit;
+  C.arm=(C.arm||0)+bonuses.arm;
+  C.ls=(C.ls||0)+bonuses.ls;
+  C.hg=(C.hg||1)*(1+bonuses.haki);
+  C.bbm=(C.bbm||0)+bonuses.berry;
+ });
+})();
+function heroBuffLabel(C){
+ const t=C.shopTier;
+ if(!Number.isInteger(t))return 'Story unlock · no purchase passive';
+ const b=[
+  '+4% DMG · +8 HP',
+  '+8% DMG · +16 HP · +2.5% SPD · +2% CRIT',
+  '+12% DMG · +28 HP · +4.5% SPD · +4% CRIT',
+  '+16% DMG · +42 HP · +6.5% SPD · +7% CRIT'
+ ][t];
+ return 'PASSIVE T'+(t+1)+' · '+b;
+}
 
 const PET2=[
 ['Moss Turtle','🐢','#66bb6a','g','m',7,50,'','guard',900,100],['Shell Crab','🦀','#ef5350','g','m',9,42,'','knock',480,110],['Spark Mouse','🐭','#ffee58','g','s',6,40,'x','bolt',420,120],['Reef Fish','🐠','#29b6f6','h','s',5,45,'s','heal',420,130],['Night Owl','🦉','#7e57c2','f','s',6,55,'h','haki',480,140],
@@ -975,12 +1021,27 @@ function drawPetGen(P,k){const D=PET2[P.ty-4];x.fillStyle=D.col;x.beginPath();x.
  x.save();x.scale(P.face,1);tx(D.e,-2,-38,18,'#fff','center',false);x.restore()}
 /* hero + pet shop screens */
 let hsPage=0,hsFilt=0,psPage=0,psFilt=0;
-function drawHeroShop(){const ids=[];for(let i=2;i<CH.length;i++){if(hsFilt===1&&heroOwned(i))continue;ids.push(i)}const pages=Math.max(1,Math.ceil(ids.length/12));if(hsPage>=pages)hsPage=pages-1;
- btn(14,90,150,26,hsFilt?'SHOWING: NOT OWNED':'SHOWING: ALL',()=>{hsFilt=hsFilt?0:1;hsPage=0},'#455a8c',11);tx('Free heroes: Gum Captain & Flame Fist. Buy the rest with pearls.',W/2+80,103,12,'#90a4ae','center',false);
- ids.slice(hsPage*12,hsPage*12+12).forEach((i,k)=>{const C=CH[i],X=14+(k%6)*178,Y=122+Math.floor(k/6)*164,own=heroOwned(i);rr(X,Y,170,158,10,'#10243f',own?'#4caf50':C.acc,3);fig(X+30,Y+62,{s:.72,f:1,col:C.col,hat:HATS[i],mv:0});tx(C.n,X+110,Y+16,12,'#fff','center');tx(C.tag,X+110,Y+32,9,'#ffd23f','center',false);tx(C.sp,X+110,Y+48,10,'#b980ff','center',false);
-  tx(C.dmg+' dmg'+(C.hp?' · +'+C.hp+'hp':'')+(C.spk?' · '+C.spk.length+' skills':''),X+110,Y+64,9,'#9ad','center',false);wrapT(C.spk?C.spk.map(q=>SPD[q]||q).join(', '):'',X+85,Y+86,160,9);
-  const ok=!own&&!C.lk&&SOC.pearls>=C.price;btn(X+8,Y+124,154,28,own?'OWNED ✓':C.lk?'Locked: story':'BUY 🦪 '+C.price,()=>{if(!own&&!C.lk)buyHero(i)},own?'#2e7d32':C.lk?'#555':ok?'#e3353a':'#555',11)});
- btn(14,458,70,34,'◀',()=>{hsPage=Math.max(0,hsPage-1)},'#37474f',16);btn(W-84,458,70,34,'▶',()=>{hsPage=Math.min(pages-1,hsPage+1)},'#37474f',16);tx((hsPage+1)+'/'+pages,W/2,475,13,'#90a4ae','center',false)}
+function drawHeroShop(){
+ const ids=[];for(let i=2;i<CH.length;i++){if(hsFilt===1&&heroOwned(i))continue;ids.push(i)}
+ const pages=Math.max(1,Math.ceil(ids.length/12));if(hsPage>=pages)hsPage=pages-1;
+ btn(14,90,150,26,hsFilt?'SHOWING: NOT OWNED':'SHOWING: ALL',()=>{hsFilt=hsFilt?0:1;hsPage=0},'#455a8c',11);
+ tx('HERO ARCHIVE · prices scale to 1.2M Pearls · every tier grants permanent buffs',W/2+80,103,12,'#90a4ae','center',false);
+ ids.slice(hsPage*12,hsPage*12+12).forEach((i,k)=>{
+  const C=CH[i],X=14+(k%4)*272,Y=116+Math.floor(k/4)*108,w=258,h=102,own=heroOwned(i),locked=!!C.lk&&!own,price=Number(C.price)||0;
+  rr(X,Y,w,h,12,'#10243f',own?'#4caf50':(C.acc||'#78909c'),2);
+  fig(X+35,Y+55,{s:.62,f:1,col:C.col,hat:HATS[i],mv:0});
+  tx(C.n||'Unknown Hero',X+74,Y+17,14,'#fff','left',false);
+  tx(C.tag||'Fighter',X+74,Y+34,10,'#ffd23f','left',false);
+  tx(heroBuffLabel(C),X+74,Y+51,8,'#9be79b','left',false);
+  tx((C.sp||'Special')+' · '+(C.dmg||0)+' base DMG',X+74,Y+64,9,'#b8cce2','left',false);
+  const label=own?'OWNED ✓':locked?'STORY LOCKED':price>0?'BUY 🦪 '+price.toLocaleString():'UNAVAILABLE';
+  const ok=!own&&!locked&&price>0&&SOC.pearls>=price;
+  btn(X+74,Y+72,174,24,label,()=>{if(!own&&!locked&&price>0)buyHero(i)},own?'#2e7d32':ok?'#c58a20':'#45505e',10);
+ });
+ btn(14,458,70,34,'◀',()=>{hsPage=Math.max(0,hsPage-1)},'#37474f',16);
+ btn(W-84,458,70,34,'▶',()=>{hsPage=Math.min(pages-1,hsPage+1)},'#37474f',16);
+ tx((hsPage+1)+'/'+pages,W/2,475,13,'#90a4ae','center',false);
+}
 function drawPetShop(){const ids=[];for(let i=3;i<PN.length;i++){if(i===3){if(psFilt===1)continue}else if(psFilt===1&&petOwned(i))continue;ids.push(i)}const pages=Math.max(1,Math.ceil(ids.length/12));if(psPage>=pages)psPage=pages-1;
  btn(14,90,150,26,psFilt?'SHOWING: NOT OWNED':'SHOWING: ALL',()=>{psFilt=psFilt?0:1;psPage=0},'#455a8c',11);tx('Pets fight beside you and use a unique skill. Pick one on the hero screen.',W/2+80,103,12,'#90a4ae','center',false);
  ids.slice(psPage*12,psPage*12+12).forEach((i,k)=>{const X=14+(k%6)*178,Y=122+Math.floor(k/6)*164,own=petOwned(i),D=i>=4?PET2[i-4]:null,nm=PN[i];rr(X,Y,170,158,10,'#10243f',own?'#4caf50':(D?D.col:'#ffd23f'),3);tx(D?D.e:'🌟',X+85,Y+34,36,'#fff','center',false);tx(D?D.n:'Nova',X+85,Y+68,13);tx(PD[i],X+85,Y+84,9,'#ffd23f','center',false);if(D)tx(D.d+' dmg · skill every '+(D.sc?Math.round(D.sc/60)+'s':'always'),X+85,Y+100,9,'#9ad','center',false);
@@ -1504,11 +1565,12 @@ let gachaRes=null;
 const RARN=['Common','Rare','Epic','Legendary'],RARC=['#66bb6a','#42a5f5','#ab47bc','#ffa726'];
 function banner(){const d=Math.floor(Date.now()/(2*86400000)),r=mulberry32(d*31337+7),hs=[],ps=[];for(let i=2;i<CH.length;i++)if(!CH[i].lk&&CH[i].price>=800)hs.push(i);for(let i=4;i<PN.length;i++)if(PET2[i-4].price>=700)ps.push(i);return{d,h:hs[Math.floor(r()*hs.length)],p:ps[Math.floor(r()*ps.length)],th:Math.floor(r()*8),end:(d+1)*2*86400000}}
 function leftTxt(ms){const m=Math.max(0,Math.floor(ms/60000)),dd=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60;return dd>0?dd+'d '+hh+'h':hh+'h '+mm+'m'}
-function heroTier(C){return C.price<=250?0:C.price<=700?1:C.price<=1250?2:3}
+function heroTier(C){return Number.isInteger(C.shopTier)?C.shopTier:C.price<=250?0:C.price<=700?1:C.price<=1250?2:3}
+function petTier(C){return C.price<=250?0:C.price<=700?1:C.price<=1250?2:3}
 function rollRar(pity,min){const q=Math.random();let r=q<.6?0:q<.9?1:q<.98?2:3;if(pity>=30&&r<2)r=2;if(min!==undefined&&r<min)r=min;return r}
 function applyPull(kind,r,B){const col=RARC[r];
  if(kind==='h'){const pool=[];for(let i=2;i<CH.length;i++)if(!CH[i].lk&&heroTier(CH[i])===r)pool.push(i);const i=(heroTier(CH[B.h])===r&&Math.random()<.5)?B.h:pool[Math.floor(Math.random()*pool.length)],C=CH[i];let sub;if(heroOwned(i)){const sh=[2,3,5,8][r],rf=Math.round(C.price*.15);SOC.shards[i]=(SOC.shards[i]||0)+sh;SOC.pearls+=rf;sub='Duplicate: +'+sh+' shards, +'+rf+' 🦪'}else{SOC.hown[i]=1;sub='NEW HERO!'}return{r,col,e:EMO[i],n:C.n,sub,isNew:sub==='NEW HERO!'}}
- if(kind==='p'){const pool=[];for(let i=4;i<PN.length;i++)if(heroTier(PET2[i-4])===r)pool.push(i);const i=(heroTier(PET2[B.p-4])===r&&Math.random()<.5)?B.p:pool[Math.floor(Math.random()*pool.length)],D=PET2[i-4];let sub;if(petOwned(i)){const rf=Math.round(D.price*.4);SOC.pearls+=rf;sub='Duplicate +'+rf+' 🦪'}else{SOC.pown[i]=1;sub='NEW PET!'}return{r,col,e:D.e,n:D.n,sub,isNew:sub==='NEW PET!'}}
+ if(kind==='p'){const pool=[];for(let i=4;i<PN.length;i++)if(petTier(PET2[i-4])===r)pool.push(i);const i=(petTier(PET2[B.p-4])===r&&Math.random()<.5)?B.p:pool[Math.floor(Math.random()*pool.length)],D=PET2[i-4];let sub;if(petOwned(i)){const rf=Math.round(D.price*.4);SOC.pearls+=rf;sub='Duplicate +'+rf+' 🦪'}else{SOC.pown[i]=1;sub='NEW PET!'}return{r,col,e:D.e,n:D.n,sub,isNew:sub==='NEW PET!'}}
  const q=Math.random();let id;if(q<.7){const ti=r===0?Math.floor(Math.random()*2):r===1?2:r===2?3+Math.floor(Math.random()*2):5,th=Math.random()<.5?B.th:Math.floor(Math.random()*8);id=Math.floor(Math.random()*8)*48+th*6+ti}else if(q<.85)id=384+Math.floor(Math.random()*14)*4+Math.min(3,r);else id=440+Math.floor(Math.random()*15)*4+Math.min(3,r);vAdd(id,1,true);const it=ITM[id];return{r,col:it.col,e:it.e,n:it.n,sub:'Added to Vault',isNew:false}}
 function doPull(kind,n,free){const B=banner();SOC.free=SOC.free||{h:'',p:'',g:''};if(free){if(SOC.free[kind]===dayKey())return;SOC.free[kind]=dayKey();n=1}else if(n===1&&SOC.tix>0)SOC.tix--;else{const c=n===10?1350:150;if(SOC.pearls<c)return;SOC.pearls-=c}
  const res=[];for(let i=0;i<n;i++){SOC.pity[kind]++;const min=(n===10&&i===9&&!res.some(o=>o.r>=1))?1:undefined,r=rollRar(SOC.pity[kind],min);if(r>=2)SOC.pity[kind]=0;res.push(applyPull(kind,r,B))}
@@ -2036,11 +2098,29 @@ function drawChristmasLobby(){x.fillStyle='#071a32';x.fillRect(0,0,W,H);const g=
   fig(W/2,G,{s:1.6,f:1,col:CH[0].col,hat:'straw',scar:1,mv:0});btn(W/2-120,250,240,64,'SET SAIL',()=>state='select',undefined,28);btn(W/2+130,250,190,48,'👤 ACCOUNT',glbAccountOpen,'#246d9e',16);btn(W/2-330,326,200,48,'🏪 SHOP'+(qClaimable()?' ●':''),()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#f9a825',20);btn(W-64,8,54,40,'⛶',toggleFS,'#37474f',20);btn(10,8,64,40,'⚙'+(ERRLOG.length?'!':''),()=>{state='diag';diagMsg=''},ERRLOG.length?'#c62828':'#37474f',20);btn(10,102,120,38,'🤖 GPT CORNER',()=>{state='gpt';ctl.style.display='none'},'#176b83',13);btn(10,194,120,38,'🛒 BERRY SHOP',()=>{vaultConv();state='mshop';msTab='up';ctl.style.display='none'},'#f57c00',12);btn(10,148,120,38,'📖 CAPTAIN LOG',()=>{dailyCheck();logTab='overview';state='log';ctl.style.display='none'},'#6a4c93',13);btn(10,240,120,38,'🏆 RANKED',()=>{state='rank';ctl.style.display='none'},'#b8860b',15);btn(10,286,120,38,'🎄 CHRISTMAS',()=>{state='xmas';ctl.style.display='none'},'#168bba',13);btn(10,332,120,38,'📜 CONTRACTS',()=>{glbContracts=glbLoadContracts();state='contracts';ctl.style.display='none'},'#00897b',13);btn(10,378,120,38,'🏅 500 MASTERY',()=>{glbMastery=glbMasteryLoad();glbMasteryTrack=0;glbMasteryPage=0;state='mastery';ctl.style.display='none'},'#8e6bb0',12);btn(W/2+130,326,200,48,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#00897b',20);if(lastMsg)tx('💬 '+(lastMsg.n||'')+': '+String(lastMsg.t).slice(0,70),W/2,424,13,'#cfd8dc');btn(W/2-120,326,240,48,'🏆 TROPHIES',()=>state='ach','#7e57c2',20);togRow(10+OX,H-56,102,42,10,4);btn(828,H-56,150,42,'GFX: '+QL.n,()=>setQ(QI+1),'#455a8c',13);btn(548+OX,H-56,170,42,'MODE: '+DN[DIF].toUpperCase()+' +'+Math.round((difficultyBerryMult()-1)*100)+'% BERRIES',()=>{DIF=(DIF+1)%5;localStorage.setItem('glb_dif',DIF)},['#2e9e4f','#455a8c','#c0392b','#8e24aa','#212121'][DIF],12);btn(W-210,H-56,90,42,MUSIC?'🎵':'🎵✖',()=>setMusic(!MUSIC),MUSIC?'#2e9e4f':'#455a64',18);btn(W-110,H-56,90,42,MUTE?'🔇':'🔊',()=>{MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')},'#37474f',20);tx('Best bounty: '+(best*1000).toLocaleString()+' ฿',W/2,398,18,'#ffeb3b');tx('Fan-made game · not affiliated with any publisher',W/2,H-14,11,'#fffa')}
  else if(state==='select'){x.fillStyle='#0008';x.fillRect(0,0,W,H);if(!heroOwned(ch))ch=0;if(!petOwned(petSel))petSel=0;tx('CHOOSE YOUR POWER · OVERDRIVE EDITION',W/2,26,26,'#ffd23f');tx('🦪 '+SOC.pearls,W-16,26,18,'#ffd23f','right');
   const list=[];CH.forEach((c,i)=>{if(!selOwn||heroOwned(i))list.push(i)});const pages=Math.max(1,Math.ceil(list.length/6));if(selPage>=pages)selPage=pages-1;
-  list.slice(selPage*6,selPage*6+6).forEach((i,k)=>{const C=CH[i],w=Math.floor((W-16)/6)-8,X=8+k*(w+8),Y=48,h=360,lock=lockOf(i);rr(X,Y,w,h,18,'#10243fee',i===ch?'#ffd23f':'#fff6',i===ch?5:2);
-   fig(X+w/2,Y+150,{s:1.6,f:1,col:C.col,hat:HATS[i],scar:i===0,mv:0});tx(C.n,X+w/2,Y+180,w<150?15:19);tx(C.tag,X+w/2,Y+201,12,'#ffd23f');wrapT(C.desc,X+w/2,Y+226,w-18,11);
-   tx('Mastery Lv '+mlv(i)+'  ('+(MAST[i]||0)+' xp)',X+w/2,Y+20,11,'#9be79b','center',false);tx('★'.repeat(starOf(i))+'☆'.repeat(5-starOf(i))+(SOC.awk[i]?' ✦':''),X+w/2,Y+38,13,SOC.awk[i]?'#ffd23f':'#ffe082','center',false);if(C.spk&&i>=16)wrapT(C.spk.map(q=>SPD[q]).join(' · '),X+w/2,Y+290,w-18,9);tx('Special: '+C.sp,X+w/2,Y+h-14,12,'#b980ff');
+  list.slice(selPage*6,selPage*6+6).forEach((i,k)=>{
+   const C=CH[i],w=350,X=10+(k%3)*360,Y=48+Math.floor(k/3)*176,h=164,lock=lockOf(i);
+   rr(X,Y,w,h,16,'#10243fee',i===ch?'#ffd23f':lock?'#9b78d1':'#ffffff45',i===ch?4:2);
+   fig(X+54,Y+93,{s:.86,f:1,col:C.col,hat:HATS[i],scar:i===0,mv:0});
+   tx(C.n,X+112,Y+23,17,'#fff','left',false);
+   tx(C.tag,X+112,Y+42,12,'#ffd23f','left',false);
+   tx('Mastery Lv '+mlv(i)+' · '+(MAST[i]||0)+' XP',X+112,Y+59,10,'#9be79b','left',false);
+   tx('★'.repeat(starOf(i))+'☆'.repeat(5-starOf(i))+(SOC.awk[i]?' ✦':''),X+112,Y+76,12,SOC.awk[i]?'#ffd23f':'#ffe082','left',false);
+   wrapT(C.desc,X+112,Y+94,w-124,9);
+   tx('Special: '+C.sp,X+112,Y+132,9,'#b980ff','left',false);
+   if(C.shopTier!==undefined)tx(heroBuffLabel(C),X+112,Y+148,8,'#9be79b','left',false);
    bt.push({X,Y,w,h,fn:()=>{if(!lock){ch=i;sfx(500,.1)}}});
-   if(lock){rr(X,Y,w,h,18,'#000d');tx('🔒',X+w/2,Y+70,40,'#fff','center',false);tx(C.n,X+w/2,Y+120,17);if(C.lk)wrapT((C.lkt||'Locked'),X+w/2,Y+170,w-24,13);else{tx('🦪 '+C.price,X+w/2,Y+170,22,'#ffd23f');btn(X+14,Y+200,w-28,46,'BUY',()=>buyHero(i),SOC.pearls>=C.price?'#e3353a':'#555',22)}}});
+   if(lock){
+    rr(X,Y,w,h,16,'#0009');
+    tx('🔒',X+54,Y+85,34,'#fff','center',false);
+    if(C.lk){wrapT(C.lkt||'Story locked',X+112,Y+105,w-124,10)}
+    else{
+     tx(C.n,X+112,Y+25,17,'#fff','left',false);
+     tx('🦪 '+C.price.toLocaleString()+' Pearls',X+112,Y+67,13,'#ffd23f','left',false);
+     btn(X+112,Y+112,210,38,'UNLOCK HERO',()=>buyHero(i),SOC.pearls>=C.price?'#c58a20':'#45505e',14);
+    }
+   }
+  });
   btn(130+OX-100,425,250,56,'PET: '+PN[petSel],nextPet,'#455a8c',18);tx(PD[petSel],255+OX-100,493,11,'#dfe9f5');
   btn(W/2-110,425,220,56,'START',()=>{if(heroOwned(ch))newGame(ch)},heroOwned(ch)?'#2e9e4f':'#555',26);btn(278,425,145,56,'🎯 BOUNTY HUNT · W57',()=>{if(heroOwned(ch))newGame(ch,'bounty')},heroOwned(ch)?'#087e8b':'#555',14);btn(670,425,60,56,'◀',()=>{selPage=(selPage+pages-1)%pages},'#37474f',24);btn(740,425,60,56,'▶',()=>{selPage=(selPage+1)%pages},'#37474f',24);tx((selPage+1)+'/'+pages,735,418,12,'#dfe9f5','center',false);
   btn(810,425,120,56,selOwn?'OWNED: ON':'OWNED: OFF',()=>{selOwn=!selOwn;selPage=0},selOwn?'#2e9e4f':'#455a64',12);btn(940,425,120,56,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='heroes'},'#f9a825',16)}
