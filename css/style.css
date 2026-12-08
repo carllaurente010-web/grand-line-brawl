@@ -1,0 +1,43 @@
+html,body{margin:0;height:100%;background:#06101f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;touch-action:none}
+#ctl{display:none}
+.b{position:fixed;border-radius:50%;background:radial-gradient(#ffffff55,#ffffff18);border:3px solid #fffb;color:#fff;font:bold 13px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;box-shadow:0 4px 12px #0006;text-shadow:0 1px 3px #000}
+.b.on{transform:scale(.92);filter:brightness(1.6)}
+/* Overdrive visual polish */
+.b{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:transform .09s ease,filter .12s ease;box-shadow:0 5px 16px #0009,inset 0 1px 2px #ffffff55}
+.b:after{content:'';position:absolute;inset:4px;border-radius:inherit;border:1px solid #ffffff35;pointer-events:none}
+#ctl .b{font-family:system-ui,sans-serif;letter-spacing:.4px}
+#wrap canvas{filter:drop-shadow(0 8px 28px #0009)}
+.low-gfx .b{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 2px 6px #0008,inset 0 1px 1px #ffffff30!important}
+.low-gfx #wrap canvas{filter:none!important}
+@media(prefers-reduced-motion:reduce){.b{transition:none!important;animation:none!important}.b.on{transform:none!important}}
+@media (max-width:900px) and (orientation:landscape){
+ #news{padding:8px}
+ #news .card{width:min(620px,96vw);max-height:84dvh;padding:14px;border-radius:16px}
+ #news h2{font-size:22px}
+ #news p,#news ul{font-size:13px;line-height:1.35}
+ #news button{margin-top:10px;padding:11px;font-size:15px}
+ #accountPanel{padding:8px}
+ #accountCard{max-height:88dvh;padding:14px;border-radius:14px}
+ #accountCard h2{font-size:20px}
+}
+@media(max-height:520px){#l,#r{width:68px;height:68px}#a{width:92px;height:92px}#j,#d,#g{width:62px;height:62px}}
+#l{left:14px;bottom:20px;width:78px;height:78px;font-size:26px}#r{left:106px;bottom:20px;width:78px;height:78px;font-size:26px}
+#a{right:16px;bottom:18px;width:104px;height:104px;background:radial-gradient(#ff6b6bcc,#c0392b88);font-size:16px}
+#s{right:134px;bottom:92px;width:78px;height:78px;background:radial-gradient(#b980ffcc,#6c2bd988)}
+#j{right:134px;bottom:14px;width:70px;height:70px;background:radial-gradient(#6bd6ffcc,#2b8ad988)}
+#u{right:232px;bottom:40px;width:76px;height:76px;display:none;background:radial-gradient(#ff4fd8dd,#a0129999);animation:pl .6s infinite alternate}@keyframes pl{to{box-shadow:0 0 22px #ff4fd8}}
+#v{right:232px;bottom:122px;width:72px;height:72px;display:none;background:radial-gradient(#7dff9acc,#1b8a3a99);animation:pl .6s infinite alternate}
+#pt{left:106px;bottom:112px;width:72px;height:72px;font-size:19px;line-height:1.05;background:radial-gradient(#ff8a80cc,#c6282888)}#pn{left:190px;bottom:122px;width:50px;height:50px;font-size:20px;background:radial-gradient(#fff59dcc,#f9a82588)}#g{left:14px;bottom:112px;width:72px;height:72px;background:radial-gradient(#90caf9cc,#1565c088)}
+#d{right:18px;bottom:134px;width:70px;height:70px;background:radial-gradient(#ffe36bcc,#d9a52b88)}
+#cbox{display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);gap:8px;z-index:20;width:min(680px,92vw)}#ci{flex:1;height:40px;border-radius:20px;border:2px solid #ffd23f;background:#10243f;color:#fff;padding:0 16px;font-size:16px;outline:none}#cb{height:40px;border-radius:20px;border:0;background:#2e9e4f;color:#fff;font-weight:bold;padding:0 18px;font-size:15px}#rot{display:none;position:fixed;inset:0;z-index:50;background:#06101ff0;color:#fff;font:bold 22px sans-serif;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:14px}@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+#news{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;background:#020817df;color:#fff;font-family:system-ui,sans-serif}#news .card{width:min(560px,94vw);max-height:88vh;overflow:auto;border:2px solid #ffd23f;border-radius:22px;padding:24px;background:linear-gradient(145deg,#142d4b,#091629);box-shadow:0 18px 60px #000b}#news h2{margin:0 0 6px;color:#ffd23f;font-size:28px}#news p{margin:8px 0;color:#d9e8f7;line-height:1.45}#news ul{padding-left:22px;line-height:1.55;color:#fff}#news button{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:#2e9e4f;color:#fff;font-weight:800;font-size:17px}
+#accountPanel{display:none;position:fixed;inset:0;z-index:9999;background:#020817dd;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;touch-action:auto}
+#accountCard{width:min(440px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(155deg,#172b49,#091426);border:1px solid #69c8ff88;border-radius:18px;padding:20px;box-sizing:border-box;color:#fff;font:14px system-ui;box-shadow:0 18px 70px #000b;touch-action:auto}
+#accountCard h2{margin:0 0 8px;color:#ffd56a;font-size:24px}#accountCard p{color:#b8cce2;line-height:1.45}
+#accountCard input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:13px;border-radius:9px;border:1px solid #52708e;background:#071426;color:#fff;font-size:16px;touch-action:auto;user-select:text}
+#accountCard button{border:0;border-radius:9px;padding:11px 13px;margin:5px 4px 5px 0;background:#246d9e;color:#fff;font-weight:700;font-size:14px;touch-action:manipulation}
+#accountCard button.primary{background:#c58a20;color:#101827}#accountCard button.secondary{background:#35465d}
+#accountStatus{min-height:22px;color:#9fe7ff;font-size:13px;overflow-wrap:anywhere}
+#accountActions{display:flex;flex-wrap:wrap;gap:4px}
