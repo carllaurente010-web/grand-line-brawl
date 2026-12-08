@@ -1548,7 +1548,7 @@ function berryShopMaxScroll(){if(msTab==='up'){let n=0;SHOP.forEach(it=>{if(!it.
 function drawMenuShop(){
  berryScrollY=Math.max(0,Math.min(berryScrollY,berryShopMaxScroll()));
  x.fillStyle='#0b1426';x.fillRect(0,0,W,H);
- [['up','UPGRADES'],['gear','GEAR'],['pot','POTIONS'],['perm','FOREVER']].forEach((q,i)=>btn(12+i*118,8,112,34,q[1],()=>{msTab=q[0]},msTab===q[0]?'#e3353a':'#37474f',13));
+ [['up','UPGRADES'],['gear','GEAR'],['pot','POTIONS'],['perm','FOREVER']].forEach((q,i)=>btn(12+i*118,8,112,34,q[1],()=>{msTab=q[0];berryScrollY=0},msTab===q[0]?'#e3353a':'#37474f',13));
  tx('🪙 '+BANK.toLocaleString(),W/2+210,26,22,'#ffd23f');btn(W-110,8,98,34,'◀ BACK',()=>{svM();state='title'},'#37474f',14);
  const berryButtonStart=bt.length;
  x.save();x.beginPath();x.rect(0,44,W,Math.max(1,H-56));x.clip();x.translate(0,-berryScrollY);
@@ -1573,6 +1573,14 @@ function drawMenuShop(){
  x.restore();
  for(let i=berryButtonStart;i<bt.length;i++){bt[i].Y-=berryScrollY;if(bt[i].Y+bt[i].h<44||bt[i].Y>H-12)bt[i].fn=()=>{}}
  if(berryShopMaxScroll()>0){rr(W-16,48,5,H-64,3,'#ffffff22');const track=H-64,thumb=Math.max(28,track*track/(track+berryShopMaxScroll()));rr(W-16,48+(track-thumb)*(berryScrollY/berryShopMaxScroll()),5,thumb,3,'#ffd23f')}
+}
+let berryTouchY=null;
+const berryCanvas=document.querySelector('canvas');
+if(berryCanvas){
+ berryCanvas.addEventListener('wheel',e=>{if(state!=='mshop')return;e.preventDefault();berryScrollY=Math.max(0,Math.min(berryShopMaxScroll(),berryScrollY+Math.sign(e.deltaY)*Math.max(35,Math.abs(e.deltaY)*.8)))},{passive:false});
+ berryCanvas.addEventListener('touchstart',e=>{if(state==='mshop'&&e.touches.length===1){const r=berryCanvas.getBoundingClientRect(),y=(e.touches[0].clientY-r.top)*H/r.height;berryTouchY=y>=44?e.touches[0].clientY:null}},{passive:true});
+ berryCanvas.addEventListener('touchmove',e=>{if(state!=='mshop'||berryTouchY===null||e.touches.length!==1)return;const y=e.touches[0].clientY,dy=(berryTouchY-y)*H/berryCanvas.getBoundingClientRect().height;berryTouchY=y;berryScrollY=Math.max(0,Math.min(berryShopMaxScroll(),berryScrollY+dy));e.preventDefault()},{passive:false});
+ berryCanvas.addEventListener('touchend',()=>{berryTouchY=null},{passive:true});
 }
 function autoStock(bo){if(!p.stock||p.stock.w!==wave)stockGen();const bud=p.ber;let spent=0;const note=n=>bo[n]=(bo[n]||0)+1,buyP=(b,n)=>{const P=ITM[p.stock.pot[PB.findIndex(q=>q.id===b)]];while(pc(b)<n&&p.ber>=P.price&&spent+P.price<=bud*.5&&(p.pot[P.id]||0)<P.max){p.ber-=P.price;spent+=P.price;addPot(P.id);note(P.n)}};
  buyP('hp1',3);if(wave>=6)buyP('regen',1);if(wave>=10)buyP('hp2',1);if(wave>=15)buyP('revive',1);
