@@ -179,15 +179,12 @@ drawFrontier=function(){
 draw=function(){
  const saved=state;
  if(saved==='glbcrew'||saved==='glbfrontier'||saved==='glbfrontierresult'||saved==='glbraidresult'){
-  state='title';priorDraw();state=saved;bt=[];
-  if(saved==='glbcrew')drawCrew();
-  else if(saved==='glbfrontier')drawFrontier();
-  else drawResult(saved==='glbfrontierresult'?'frontier':'raid');
-  return;
+  priorDraw();return;
  }
  priorDraw();
  if(saved==='select'){
   // Replace the old scattered mode controls with one consistent mode panel.
+  bt=bt.filter(q=>q.Y<392);
   x.fillStyle='#071426';x.fillRect(0,392,W,148);
   tx('CHOOSE GAME MODE',W/2,407,13,'#ffd23f');
   const modes=[
