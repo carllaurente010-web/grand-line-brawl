@@ -2545,14 +2545,14 @@ function finishWorld(won){
  if(!inBattle)return;
  inBattle=false;ctl.style.display='none';
  if(won){
-  const q=ISLANDS[activeIsland],eventReward=eraEvent().r||1,mult=DIFF[prog.difficulty].reward*(battleKind==='weekly'?1.4:1)*eventReward,gain=Math.round(30000*q.rep*mult),pearls=Math.max(8,Math.round(8*q.rep*mult));
+  const q=ISLANDS[activeIsland],eventReward=eraEvent().r||1,mult=DIFF[prog.difficulty].reward*(battleKind==='weekly'?1.4:1)*eventReward,gain=Math.round(30000*q.rep*mult),pearls=Math.max(8,Math.round(8*q.rep*mult*(eraEvent().p||1)));
   prog.clears[activeIsland]=Math.max(1,prog.clears[activeIsland]||0);
   if(activeIsland<5)prog.unlocked=Math.max(prog.unlocked,Math.min(4,activeIsland+1));
   if(prog.clears.slice(0,5).every(Boolean))prog.secret=true;
   addRep(Math.round(100*q.rep*mult));
   if(typeof BANK==='number'){BANK+=gain;localStorage.setItem('glb_bank',String(BANK))}
   if(typeof SOC!=='undefined'){SOC.pearls=(SOC.pearls||0)+pearls;if(typeof socSave==='function')socSave()}
-  addHeroMastery(ch,Math.round((180+activeIsland*45)*mult));
+  addHeroMastery(ch,Math.round((180+activeIsland*45)*mult*(eraEvent().xp||1)));
   if(typeof toasts!=='undefined')toasts.push({n:'NEW WORLD CONQUERED',d:'+'+gain.toLocaleString()+' Berries · +'+pearls+' Pearls · Hero mastery increased',l:280,ic:'✦'});
   resultText='ISLAND CLEARED · +'+gain.toLocaleString()+' BERRIES · +'+pearls+' PEARLS';
   prog.titles=Array.isArray(prog.titles)?prog.titles:[];
@@ -2619,7 +2619,7 @@ function drawWeather(){
  x.restore();
 }
 const baseDmg=dmg;
-dmg=function(e,value,dir,slow,opts){const m=heroMastery(ch),before=e&&e.hp,boost=1+Math.min(.12,(m.level-1)*.0025);const sk=eraSkill(),tree=1+sk.power*.04,conquest=1+era.conquests.length*.02,bond=1+eraBond()*.02,comboBoost=1+Math.min(15,eraCombo)*.01;const out=baseDmg(e,value*boost*tree*conquest*bond*comboBoost,dir,slow,opts);if(e&&before>0&&e.hp<before){eraCombo=Math.min(100,eraCombo+1);eraComboTimer=150;if(eraCombo>=50)eraAch('combo_50');if(e.hp<=0&&e.ty==='boss'){eraFinisher=90;eraFinisherName=e.name||'BOSS';era.bossCount=(era.bossCount||0)+1;sk.points=Math.min(99,(sk.points||0)+1);eraSave()}}if(e&&before>0&&e.hp<before&&m.level<100){m.xp+=.15;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[ch]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}return out};
+dmg=function(e,value,dir,slow,opts){const m=heroMastery(ch),before=e&&e.hp,boost=1+Math.min(.12,(m.level-1)*.0025);const sk=eraSkill(),tree=1+sk.power*.04,conquest=1+era.conquests.length*.02,bond=1+eraBond()*.02,comboBoost=1+Math.min(15,eraCombo)*.01;const oldCrit=p.critb||0;p.critb=oldCrit+sk.focus*.03;const out=baseDmg(e,value*boost*tree*conquest*bond*comboBoost,dir,slow,opts);p.critb=oldCrit;if(e&&before>0&&e.hp<before){eraCombo=Math.min(100,eraCombo+1);eraComboTimer=150;if(eraCombo>=50)eraAch('combo_50');if(e.hp<=0&&e.ty==='boss'){eraFinisher=90;eraFinisherName=e.name||'BOSS';era.bossCount=(era.bossCount||0)+1;sk.points=Math.min(99,(sk.points||0)+1);eraSave()}}if(e&&before>0&&e.hp<before&&m.level<100){m.xp+=.15;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[ch]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}return out};
 const baseSpawn=spawn;
 spawn=function(fty){
  baseSpawn(fty);
@@ -2665,9 +2665,9 @@ draw=function(){
  if(state==='glbnewworldresult'){bt=[];drawResult();return}
  baseDraw();
  if(state==='glbfrontier'){
-  btn(W-270,10,245,34,'⚔ THE NEW WORLD 2.2',openWorld,'#8054a5',13);
+  btn(W-270,10,245,34,'⚔ THE NEW WORLD 2.3',openWorld,'#8054a5',13);
  }
- if(state==='play'&&inBattle){drawWeather();if(eraCombo>1){tx('COMBO '+eraCombo,W/2,82,18,'#ffd66b')}const raging=en.find(z=>z&&z.ty==='boss'&&z.hp>0&&z.hp/Math.max(1,z.max)<.35);if(raging)tx('BOSS ENRAGED · FINAL PHASE',W/2,108,12,'#ff806d')if(eraFinisher>0){x.save();x.globalAlpha=Math.min(1,eraFinisher/18);tx('CINEMATIC FINISH!',W/2,H*.28,30,'#ffe18a');tx(eraFinisherName,W/2,H*.28+27,15,'#fff');x.restore()}}
+ if(state==='play'&&inBattle){drawWeather();if(eraCombo>1){tx('COMBO '+eraCombo,W/2,82,18,'#ffd66b')}const raging=en.find(z=>z&&z.ty==='boss'&&z.hp>0&&z.hp/Math.max(1,z.max)<.35);if(raging)tx('BOSS ENRAGED · FINAL PHASE',W/2,108,12,'#ff806d');if(eraFinisher>0){x.save();x.globalAlpha=Math.min(1,eraFinisher/18);tx('CINEMATIC FINISH!',W/2,H*.28,30,'#ffe18a');tx(eraFinisherName,W/2,H*.28+27,15,'#fff');x.restore()}}
 };
 const baseCashOut=cashOut;
 cashOut=function(){if(inBattle){inBattle=false;activeIsland=-1}baseCashOut()};
@@ -2732,7 +2732,7 @@ function eraDraw(){
   tx('Earn skill points by defeating bosses and clearing expeditions',W/2,433,11,'#c7d5e9');
  }else if(eraTab===2){
   tx('ISLAND CONQUEST',W/2,132,20,'#fff');
-  ISLANDS.forEach((is,i)=>{const yy=151+i*48,owned=era.conquests.includes(i);card(44,yy,W-88,40,'#14243a',owned?'#e2bd64':'#465a77');tx(is.name,58,yy+25,13,'#fff','left');btn(W-154,yy+5,92,30,owned?'CAPTURED':'CLAIM 75K',()=>{if(owned||BANK<75000)return;BANK-=75000;localStorage.setItem('glb_bank',String(BANK));era.conquests.push(i);eraSave();if(typeof toasts!=='undefined')toasts.push({n:'ISLAND CONQUERED',d:is.name+' · permanent +2% damage',l:180,ic:'⚑'})},owned?'#4b765b':BANK>=75000?'#946b31':'#45505e',9)});
+  ISLANDS.forEach((is,i)=>{const yy=151+i*48,owned=era.conquests.includes(i);card(44,yy,W-88,40,'#14243a',owned?'#e2bd64':'#465a77');tx(is.name,58,yy+25,13,'#fff','left');btn(W-154,yy+5,92,30,owned?'CAPTURED':'CLAIM 75K',()=>{if(owned||BANK<75000)return;BANK-=75000;localStorage.setItem('glb_bank',String(BANK));era.conquests.push(i);eraSave();if(era.conquests.length>=3)eraAch('conquer_3');if(typeof toasts!=='undefined')toasts.push({n:'ISLAND CONQUERED',d:is.name+' · permanent +2% damage',l:180,ic:'⚑'})},owned?'#4b765b':BANK>=75000?'#946b31':'#45505e',9)});
   tx('Each captured island grants a permanent +2% damage bonus',W/2,453,11,'#c7d5e9');
  }else if(eraTab===3){
   const lv=eraBond();
