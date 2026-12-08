@@ -44,8 +44,8 @@ const QS=[{n:'ECO',res:.75,glow:0,weather:0,vig:0,rays:0,trail:0,shim:0,st:0},{n
 const isWeakDev=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||4)<=2||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||'')&&(navigator.deviceMemory||4)<=4);
 let QI=(()=>{const v=parseInt(localStorage.getItem('glb_q'));if(v>=0&&v<QS.length)return v;return isWeakDev?1:2})(),QL=QS[QI],RK=1,BGC=null,bgKey='';
 let FPS_CAP=(()=>{const v=localStorage.getItem('glb_fps');if(v==='30'||v==='60'||v==='auto')return v;return isWeakDev?'30':'auto'})(),auto30=false,SHOW_FPS=localStorage.getItem('glb_sfps')!=='0';
-let BATTLE_SPEED=localStorage.getItem('glb_battle_speed')==='2'?2:1;
-function toggleBattleSpeed(){BATTLE_SPEED=BATTLE_SPEED===2?1:2;try{localStorage.setItem('glb_battle_speed',String(BATTLE_SPEED))}catch(e){}toasts.push({n:BATTLE_SPEED===2?'2X BATTLE SPEED':'NORMAL SPEED',d:BATTLE_SPEED===2?'Battle runs twice as fast':'Battle speed restored',l:150,ic:'⚡'})}
+let BATTLE_SPEED=(()=>{const v=+localStorage.getItem('glb_battle_speed');return v===2||v===3?v:1})();
+function toggleBattleSpeed(){BATTLE_SPEED=BATTLE_SPEED===1?2:BATTLE_SPEED===2?3:1;try{localStorage.setItem('glb_battle_speed',String(BATTLE_SPEED))}catch(e){}toasts.push({n:BATTLE_SPEED+'X BATTLE SPEED',d:BATTLE_SPEED===1?'Normal battle speed':BATTLE_SPEED+' times faster battle simulation',l:150,ic:'⚡'})}
 function is30FPS(){return FPS_CAP==='30'||(FPS_CAP==='auto'&&(QI<=1||auto30))}
 function cycleFPS(){const o=['30','60','auto'];FPS_CAP=o[(o.indexOf(FPS_CAP)+1)%o.length];if(FPS_CAP!=='auto')auto30=false;try{localStorage.setItem('glb_fps',FPS_CAP)}catch(e){}if(mTimer){clearInterval(mTimer);mTimer=setInterval(musTick,is30FPS()?65:40)}}
 function fpsLabel(){return FPS_CAP==='auto'?(is30FPS()?'AUTO (30)':'AUTO (60)'):FPS_CAP+' FPS'}
@@ -56,7 +56,7 @@ function fit(){const s=Math.min(innerWidth/W,innerHeight/H);c.style.width=W*s+'p
 addEventListener('resize',fit,{passive:true});addEventListener('orientationchange',fit,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',fit,{passive:true});fit();
 const keys={};
 function clearKeys(){Object.keys(keys).forEach(k=>keys[k]=false);document.querySelectorAll('.b').forEach(b=>b.classList.remove('on'))}
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=true;if(k==='p'||k==='escape')togglePause();if(k==='m'){MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')}if(k==='2')toggleBattleSpeed();if(k==='q'&&state==='play'&&!paused)nextPot();if(k==='r'&&state==='play'&&!paused)keys['h']=true;if(k==='enter'&&state!=='play')kbEnter();if([' ','arrowup','arrowdown'].includes(k))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=true;if(k==='p'||k==='escape')togglePause();if(k==='m'){MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')}if(k==='2'||k==='3')toggleBattleSpeed();if(k==='q'&&state==='play'&&!paused)nextPot();if(k==='r'&&state==='play'&&!paused)keys['h']=true;if(k==='enter'&&state!=='play')kbEnter();if([' ','arrowup','arrowdown'].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=false;if(k==='r')keys['h']=false});
 document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}if(VIB&&navigator.vibrate&&'jkwlh'.includes(k))navigator.vibrate(8)};
@@ -181,7 +181,7 @@ function importLocalSave(){const input=document.createElement('input');input.typ
 let state='title',paused=false,ch=0,p,en=[],coins=[],parts=[],bul=[],shots=[],texts=[],wave=1,score=0,spawnLeft,boss,shake,flash,flashC,t=0,combo=0,comboT=0,clearT=0,best=+localStorage.getItem('glb_best')||0,newBest=false,bt=[],lv=new Array(40).fill(0),bossSpawned=false;
 let pups=[],buff=0,hs=0,zm=1,fx=[],gMode='story',bestEnd=+localStorage.getItem('glb_endbest')||0,bestBR=+localStorage.getItem('glb_brbest')||0,codexTab=0,codexPage=0;
 let MUTE=localStorage.getItem('glb_mute')==='1',ev=null,evT=0,hz=[],AS=jpar('glb_ach',{}),toasts=[];
-const EVN={berry:'💰 Berry Storm',frenzy:'😡 Frenzy',breeze:'🍃 Healing Breeze',cannon:'💣 Cannon Barrage',lowgrav:'🌙 Low Gravity',meteor:'☄️ Meteor Shower',gravwell:'🕳️ Gravity Well',squall:'⚡ Thunder Squall',whirl:'🌀 Whirlpool',fury:'🔥 Blood Fury'},EVD={berry:'Berries rain from the sky!',frenzy:'Enemies are faster — berries are doubled!',breeze:'You and your pet slowly heal.',cannon:'Dodge the red circles — they hurt enemies too!',lowgrav:'Floaty jumps — fly over everything!',meteor:'Meteors fall fast — keep moving!',gravwell:'A black hole drags everyone to the middle.',squall:'Lightning strikes random enemies!',whirl:'Strong currents pull enemies to center!',fury:'Everyone deals +30% damage, +50% Haki gain!'};
+const EVN={berry:'💰 Berry Storm',frenzy:'😡 Frenzy',breeze:'🍃 Healing Breeze',cannon:'💣 Cannon Barrage',lowgrav:'🌙 Low Gravity',meteor:'☄️ Meteor Shower',gravwell:'🕳️ Gravity Well',squall:'⚡ Thunder Squall',whirl:'🌀 Whirlpool',fury:'🔥 Blood Fury'},EVD={berry:'Berries rain from the sky!',frenzy:'Enemies are faster — berries are doubled!',breeze:'You and your pet slowly heal.',cannon:'Dodge the red circles — they hurt enemies too!',lowgrav:'Floaty jumps — fly over everything!',meteor:'Meteors fall fast — keep moving!',gravwell:'A black hole drags everyone to the middle.',squall:'Lightning strikes random enemies!',whirl:'Strong currents pull enemies to center!',fury:'Everyone deals +30% damage, +50% Haki gain!',gale:'🌬️ Gale Winds',tide:'🌊 Rising Tide',frost:'❄️ Frostfall',ember:'🔥 Emberfall',treasure:'🧭 Treasure Rush',ambush:'🏴‍☠️ Ambush',mirror:'🪞 Mirror Seas',quake:'🌋 Seafloor Quake',static:'⚡ Static Charge',crosswind:'🍃 Crosswind',undertow:'🌀 Undertow',fogbank:'🌫️ Fogbank',starlight:'✨ Starlight',wildfire:'☄️ Wildfire',echo:'🔊 Echoing Halls',supply:'📦 Supply Drop',phantom:'👻 Phantom Fleet',rush:'⏱️ Rush Hour',bounty:'💎 Bounty Hunt',maelstrom:'🌪️ Maelstrom'},EVD={berry:'Berries rain from the sky!',frenzy:'Enemies are faster — berries are doubled!',breeze:'You and your pet slowly heal.',cannon:'Dodge the red circles — they hurt enemies too!',lowgrav:'Floaty jumps — fly over everything!',meteor:'Meteors fall fast — keep moving!',gravwell:'A black hole drags everyone to the middle.',squall:'Lightning strikes random enemies!',whirl:'Strong currents pull enemies to center!',fury:'Everyone deals +30% damage, +50% Haki gain!',gale:'Strong gusts push everyone sideways.',tide:'A rolling wave sweeps across the deck.',frost:'Enemies periodically freeze in place.',ember:'Hot sparks mark danger zones on deck.',treasure:'Bonus berry caches appear during the wave.',ambush:'Extra enemies arrive in surprise groups.',mirror:'A phantom copy appears to confuse the fight.',quake:'The deck shakes and creates impact zones.',static:'Lightning chains between nearby enemies.',crosswind:'Air currents alter jump movement.',undertow:'A current pulls fighters toward the edge.',fogbank:'Visibility pulses as thick fog rolls in.',starlight:'Falling stars create temporary safe zones.',wildfire:'A moving line of fire crosses the arena.',echo:'Enemy attacks trigger delayed shockwaves.',supply:'A supply crate lands during the wave.',phantom:'Ghostly raiders appear between enemy groups.',rush:'Enemy groups arrive in shorter intervals.',bounty:'A marked elite carries bonus rewards.',maelstrom:'A spinning current shifts positions around the arena.'};
 const ACH=[['first','First Blood','Defeat an enemy'],['combo20','Chain Master','Reach a 20-hit combo'],['crit','Lucky Strike','Land a critical hit'],['boss','Boss Slayer','Defeat a boss'],['wave5','Seasoned Sailor','Reach wave 5'],['ult','Showstopper','Use a combo move'],['revive','Loyal Friend','Revive your pet'],['rich','Treasure Hunter','Hold 500 berries'],['clean','Untouchable','Clear a wave without damage'],['king','Pirate King','Reach 9000 bounty'],['chest','Treasure Chest','Open a boss chest'],['pet5','Best Friends','Raise a pet to level 5'],['parry','Perfect Parry','Parry an attack at the last moment'],['elite','Elite Hunter','Defeat an elite enemy'],['relic','Relic Hunter','Collect a relic'],['island','Island Hopper','Sail to the second island'],['victory','Sky Conqueror','Beat the Sky Emperor (wave 18)'],['gal','Galaxy Traveler','Reach the Nebula Reef (wave 19)'],['ending','Cosmic Legend','Beat the Cosmic Overlord (wave 27)'],['true','Void Slayer','Beat the Void God (wave 50)'],['w40','Unstoppable','Reach wave 40'],['nm','Nightmare Fuel','Reach wave 10 on Nightmare or Hell'],['slammer','Meteor Slammer','Hit 3+ foes with one Air Slam'],['shatter','Elemental Burst','Trigger Shatter or Overload'],['fever','Fever Pitch','Reach 30-hit Fever Mode'],['bossrush','Boss Rusher','Beat 5 bosses in Boss Rush'],['w60','Endless Legend','Reach wave 60'],['barrel','Powder Keg','Detonate a barrel bomb on deck']];
 function ach(id){if(AS[id])return;AS[id]=1;localStorage.setItem('glb_ach',JSON.stringify(AS));const a=ACH.find(q=>q[0]===id);if(a){toasts.push({n:a[1],d:a[2],l:200});sfx(900,.2,'sine',.06,600)}}
 let kills=0,bestC=0,totB=0,AUTO=localStorage.getItem('glb_auto')==='1',DIF=(v=>v===null?1:+v)(localStorage.getItem('glb_dif'));const DN=['Easy','Normal','Hard','Nightmare','Hell'],DM=[.75,1,1.4,1.9,2.6],DS=[.9,1,1.05,1.15,1.25],DSP=[.85,1,1.15,1.3,1.5];
@@ -219,7 +219,7 @@ function botThink(C){['a','d','w','l','k','u','e'].forEach(k=>keys[k]=false);if(
  const bossOn=alive.some(e=>e.ty==='boss');
  if(p.haki>=100&&alive.some(e=>Math.abs(e.x-p.x)<(ch===0?230:ch===1?280:400))&&(alive.length>=3||bossOn||(alive.length>=2&&p.hp<p.maxhp*.5)))keys['k']=true;
  if(combo>=cmb()&&alive.length)keys['u']=true}
-const FIN={18:'Sky Emperor Zephyros',27:'Cosmic Overlord Nyx',50:'Void God Omega',54:'Magma Warden',60:'Cinder Dragon'};
+const FIN={18:'Sky Emperor Zephyros',27:'Cosmic Overlord Nyx',50:'Void God Omega',54:'Magma Warden',60:'Cinder Dragon',66:'Abyssal Leviathan',72:'Tempest Queen Veyra',78:'Iron Colossus',84:'The Drowned King',90:'Solar Phoenix',96:'Frostfang Tyrant',102:'Clockwork Behemoth',108:'Crimson Ronin',114:'Thunder Roc',120:'Sandstorm Sovereign',126:'Phantom Corsair',132:'Coral Titan',138:'Eclipse Seraph',144:'Inferno Hydra',150:'Void Reaver',156:'Storm Kraken',162:'Obsidian Monarch',168:'Astral Devourer',174:'The Last Admiral',180:'Worldbreaker Atlas'};
 const ISL=[
 {n:'Dawn Harbor',sky:['#4aa3e8','#bde7ff'],sea:['#2a82c9','#14507f'],deck:['#8b5a2b','#a8713a'],deco:0},
 {n:'Palm Cove',sky:['#ffb347','#ffe9a8'],sea:['#1fa3b5','#0e6577'],deck:['#9a7b4f','#c2a36b'],deco:1},
@@ -238,7 +238,28 @@ const ISL=[
 {n:'Crimson Nebula',sky:['#3a0420','#e0407a'],sea:['#7a1f4d','#33081f'],deck:['#6a3a56','#a8658c'],deco:6},
 {n:'Aurora Bridge',sky:['#031a3a','#2de2b0'],sea:['#0f4a6a','#04162b'],deck:['#4a7a6a','#8fe0c0'],deco:7},
 {n:'Event Horizon',sky:['#000000','#4a1a6e'],sea:['#0a0518','#000000'],deck:['#1f1f2e','#3a3a55'],deco:8},
-{n:'Emberfall Island',sky:['#240b08','#d84315'],sea:['#7f1d0b','#260704'],deck:['#33201b','#74402b'],deco:9}];
+{n:'Emberfall Island',sky:['#240b08','#d84315'],sea:['#7f1d0b','#260704'],deck:['#33201b','#74402b'],deco:9},
+{n:'Whispering Mangroves',sky:['#123047','#4ca3c7'],sea:['#14506f','#0a293f'],deck:['#5d7f8e','#a8c9d4'],deco:0},
+{n:'Bloodmoon Atoll',sky:['#5b1d32','#e56b83'],sea:['#8f2347','#3b1026'],deck:['#70404d','#bd8291'],deco:4},
+{n:'Verdant Ruins',sky:['#1b3d2f','#9acb79'],sea:['#28634a','#103525'],deck:['#527d4c','#91b47d'],deco:2},
+{n:'Moonfall Sanctuary',sky:['#30204f','#b18cff'],sea:['#563c87','#24143e'],deck:['#5e527a','#a69ac4'],deco:6},
+{n:'Golden Furnace',sky:['#49321c','#e7b45c'],sea:['#a56a2c','#5d3518'],deck:['#82613e','#c29a65'],deco:2},
+{n:'Sapphire Current',sky:['#153b45','#66d9c7'],sea:['#187d80','#0b3940'],deck:['#3b7776','#81b4a9'],deco:1},
+{n:'Dreaming Expanse',sky:['#321b55','#e49ad9'],sea:['#713e92','#28113f'],deck:['#624b75','#aa8fb5'],deco:6},
+{n:'Ashen Crown',sky:['#3d2630','#d48b62'],sea:['#8b4937','#45221c'],deck:['#765145','#b78c70'],deco:4},
+{n:'Thunderhead Reach',sky:['#18365e','#79a9f5'],sea:['#315eaa','#122a55'],deck:['#4e638b','#8ca5cf'],deco:7},
+{n:'Mossback Wilds',sky:['#3b3b22','#c7d16b'],sea:['#687b32','#334019'],deck:['#68704a','#a5ad72'],deco:2},
+{n:'Scorchglass Basin',sky:['#4b1e16','#ff8a4c'],sea:['#a83a20','#4d160d'],deck:['#805044','#c58b6b'],deco:4},
+{n:'Pearlwind Shelf',sky:['#1d3040','#a4d7ec'],sea:['#416c91','#1a334b'],deck:['#597c95','#a3c0d0'],deco:3},
+{n:'Shattered Observatory',sky:['#241b32','#a58cbd'],sea:['#51416b','#1a1428'],deck:['#51495f','#9c91aa'],deco:8},
+{n:'Sunken Coliseum',sky:['#402b14','#e6c56a'],sea:['#a87b32','#4a2b14'],deck:['#7e6740','#c3a46a'],deco:2},
+{n:'Tempest Gardens',sky:['#122c38','#60b7d5'],sea:['#226b91','#0d2735'],deck:['#456d7f','#8cb8c7'],deco:5},
+{n:'Rosefire Caldera',sky:['#421a2d','#e85c91'],sea:['#8d2d57','#3c1027'],deck:['#77405a','#c27d9d'],deco:6},
+{n:'Emerald Drift',sky:['#152c45','#75d5b5'],sea:['#237d76','#0b2638'],deck:['#477d74','#8ac4a8'],deco:7},
+{n:'Lunar Graveyard',sky:['#2c1b4a','#a18bff'],sea:['#5544a1','#21143c'],deck:['#5e5485','#a29ac8'],deco:8},
+{n:'Redwake Strait',sky:['#4b2520','#df795e'],sea:['#8e382b','#401a18'],deck:['#7d5148','#bd897c'],deco:4},
+{n:'Ancient Worldroot',sky:['#183a35','#89c9a0'],sea:['#34785b','#12352d'],deck:['#4f8066','#9ac2a4'],deco:1}
+];
 function isI(){return Math.floor((wave-1)/3)%ISL.length}
 function decor(k){x.save();
  if(k===0){x.fillStyle='#2e5b7a';x.beginPath();x.moveTo(60,300);x.lineTo(150,230);x.lineTo(210,260);x.lineTo(280,300);x.fill()}
@@ -411,7 +432,28 @@ function update(){if(rankMode&&state==='over'){rankWon=false;resolveRank();state
  s.x+=s.vx;s.y+=s.vy||0;s.l--;if(!lowFx||t%2===0)parts.push({x:s.x,y:s.y+(Math.random()-.5)*10,vx:-s.vx*.15,vy:(Math.random()-.5)*2,l:14,col:s.ice?'#b3e5fc':'#ff7043'});
  barrels.forEach(b=>{if(!s.dead&&!b.dead&&Math.abs(b.x-s.x)<26&&Math.abs((b.y-20)-s.y)<36){if(!s.pierce)s.dead=true;detonateBarrel(b)}});
  en.forEach(e=>{if(!s.dead&&!(e.em>0)&&!e._dead&&!(s.hit&&s.hit.includes(e))&&Math.abs(e.x-s.x)<26*e.s&&Math.abs((e.y-35*e.s)-s.y)<45*e.s){if(s.pierce)s.hit.push(e);else s.dead=true;dmg(e,s.d,Math.sign(s.vx),s.ice,{elec:s.elec});if(s.pois)e.pois=Math.max(e.pois||0,220);if(s.slow)e.slow=130;if(s.pull)e.kb=-Math.sign(s.vx)*11;if(s.kbm)e.kb*=s.kbm;burst(s.x,s.y,s.col||(s.ice?'#8fe3ff':'#ff9800'),(s.ice||s.hero)?10:22,12);if(!s.ice&&!s.pierce&&!s.hom&&!s.hero){fx.push({x:s.x,y:s.y,l:20,ty:'ring',col:'#ff9800'});en.forEach(o=>{if(o!==e&&!o._dead&&Math.abs(o.x-s.x)<90)dmg(o,s.d*.5,Math.sign(o.x-s.x)||1)})}}})});compact(shots,s=>!s.dead&&s.l>0&&s.x>-20&&s.x<W+20);
- if(evT>0)evT--;if(ev==='berry'&&t%22===0)0&&coins.push({x:30+Math.random()*(W-60),y:-10,vy:2});if(ev==='breeze'){p.hp=Math.min(p.maxhp,p.hp+.04);if(pet&&pet.down===0)pet.hp=Math.min(pet.max,pet.hp+.03)}
+ if(evT>0)evT--;
+ if(ev==='gale'&&t%90===0){const push=Math.random()<.5?-1:1;p.x=Math.max(24,Math.min(W-24,p.x+push*32));en.forEach(e=>{if(!e._dead)e.x=Math.max(24,Math.min(W-24,e.x-push*18))})}
+ if(ev==='tide'&&t%180===0){const side=Math.random()<.5?0:W;hz.push({x:side?W-70:70,t:42,r:90,pw:24,safe:true,eo:true});en.forEach(e=>{if(!e._dead)e.kb+=(side?-1:1)*5})}
+ if(ev==='frost'&&t%110===0)en.forEach(e=>{if(!e._dead&&e.ty!=='boss')e.slow=Math.max(e.slow||0,75)});
+ if(ev==='ember'&&t%115===0)hz.push({x:40+Math.random()*(W-80),t:45,r:58,pw:20});
+ if(ev==='treasure'&&t%150===0)coins.push({x:45+Math.random()*(W-90),y:G-90,vy:-1,dead:false});
+ if(ev==='ambush'&&t%210===0&&spawnLeft>0&&en.length<8){spawn();spawnLeft--}
+ if(ev==='mirror'&&t%240===0&&en.length<8){const e=en.find(q=>q.ty!=='boss'&&!q._dead);if(e){const cp={...e,x:Math.max(35,Math.min(W-35,W-e.x)),hp:e.max*.35,max:e.max*.35,em:35,elite:false,name:'Mirror Shade',_dead:false};en.push(cp)}}
+ if(ev==='quake'&&t%135===0)hz.push({x:50+Math.random()*(W-100),t:48,r:76,pw:28});
+ if(ev==='static'&&t%95===0){const tg=en.filter(e=>!e._dead&&e.em<=0);if(tg.length){const e=tg[Math.floor(Math.random()*tg.length)];fx.push({x:e.x,y:e.y-45,l:18,ty:'bolt',col:'#ffee58'});dmg(e,20+wave,0,false,{raw:true,elec:true})}}
+ if(ev==='crosswind'&&t%60===0&&p.y<G-20)p.vx+=(Math.random()<.5?-1:1)*1.5;
+ if(ev==='undertow'&&t%12===0)p.x+=Math.sign(W/2-p.x)*1.3;
+ if(ev==='fogbank'&&t%180===0)toasts.push({n:'FOGBANK',d:'Keep track of enemy silhouettes!',l:70,ic:'🌫️'});
+ if(ev==='starlight'&&t%125===0)hz.push({x:50+Math.random()*(W-100),t:42,r:65,pw:18,safe:true});
+ if(ev==='wildfire'&&t%160===0)hz.push({x:W/2,t:55,r:100,pw:32});
+ if(ev==='echo'&&t%170===0){const e=en.find(q=>!q._dead&&q.ty!=='boss');if(e)hz.push({x:e.x,t:36,r:70,pw:22,safe:true})}
+ if(ev==='supply'&&t%200===0){coins.push({x:W/2,y:G-110,vy:-1,dead:false});toasts.push({n:'SUPPLY DROP',d:'A bonus cache landed!',l:100,ic:'📦'})}
+ if(ev==='phantom'&&t%190===0&&spawnLeft>0&&en.length<8){spawn('wraith');spawnLeft--}
+ if(ev==='rush'&&t%75===0&&spawnLeft>0&&en.length<9){spawn();spawnLeft--}
+ if(ev==='bounty'&&t===190){const e=en.find(q=>!q._dead&&q.ty!=='boss');if(e){e.elite=true;e.hp*=1.35;e.max=e.hp;e.name='Bounty Mark';toasts.push({n:'BOUNTY MARKED',d:'Defeat the marked raider for bonus rewards',l:120,ic:'💎'})}}
+ if(ev==='maelstrom'&&t%85===0){p.x=Math.max(30,Math.min(W-30,p.x+(Math.random()-.5)*100));en.forEach(e=>{if(!e._dead)e.x=Math.max(30,Math.min(W-30,e.x+(W/2-e.x)*.12))})}
+ if(ev==='berry'&&t%22===0)0&&coins.push({x:30+Math.random()*(W-60),y:-10,vy:2});if(ev==='breeze'){p.hp=Math.min(p.maxhp,p.hp+.04);if(pet&&pet.down===0)pet.hp=Math.min(pet.max,pet.hp+.03)}
  if(ev==='squall'&&t%75===0){const tg=en.filter(e=>e.hp>0&&!(e.em>0));if(tg.length){const e=tg[Math.floor(Math.random()*tg.length)];fx.push({x:e.x,y:e.y-40,l:14,ty:'bolt',col:'#80d8ff'});dmg(e,26+wave*2,0,false,{raw:true,elec:true})}}
  if(ev==='whirl'){en.forEach(e=>{if(!e._dead&&!(e.em>0)&&Math.abs(W/2-e.x)>25)e.x+=Math.sign(W/2-e.x)*1.2})}
  if(gMode!=='arena'&&!boss&&t%420===0&&barrels.length<2)barrels.push({x:100+Math.random()*(W-200),y:G,dead:false});
