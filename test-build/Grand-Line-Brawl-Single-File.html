@@ -54,7 +54,7 @@ canvas{display:block;touch-action:none}
 <body>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Rotate your phone to landscape</div><div style="font-size:14px;font-weight:normal;opacity:.7">The game pauses until you rotate</div></div>
 <div id="wrap"><canvas id="c" width="1100" height="500"></canvas></div>
-<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Single-file test copy with all game code embedded</li><li>Original separate-file version remains untouched</li><li>Includes the New World 2.0 test branch features</li></ul><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
+<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Battle speed expanded to 1X, 2X, 3X, 4X, 5X, 8X, 10X, 12X, 15X and 20X</li><li>Hero mastery progression extended from level 50 to level 100</li><li>New World mastery and island progression retained</li><li>High-speed simulation is experimental and may run hot on low-end phones</li><li>Single-file test copy with all game code embedded</li><li>Original separate-file version remains untouched</li><li>Includes the New World 2.1 test branch features</li></ul><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
 <div id="ctl">
 <div class="b" id="l" data-k="a">◀</div><div class="b" id="r" data-k="d">▶</div>
 <div class="b" id="j" data-k="w">JUMP</div><div class="b" id="d" data-k="l">DASH</div>
@@ -274,8 +274,9 @@ const QS=[{n:'ECO',res:.75,glow:0,weather:0,vig:0,rays:0,trail:0,shim:0,st:0},{n
 const isWeakDev=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||4)<=2||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||'')&&(navigator.deviceMemory||4)<=4);
 let QI=(()=>{const v=parseInt(localStorage.getItem('glb_q'));if(v>=0&&v<QS.length)return v;return isWeakDev?1:2})(),QL=QS[QI],RK=1,BGC=null,bgKey='';
 let FPS_CAP=(()=>{const v=localStorage.getItem('glb_fps');if(v==='30'||v==='60'||v==='auto')return v;return isWeakDev?'30':'auto'})(),auto30=false,SHOW_FPS=localStorage.getItem('glb_sfps')!=='0';
-let BATTLE_SPEED=(()=>{const v=+localStorage.getItem('glb_battle_speed');return Number.isInteger(v)&&v>=1&&v<=5?v:1})();
-function toggleBattleSpeed(){BATTLE_SPEED=BATTLE_SPEED>=5?1:BATTLE_SPEED+1;try{localStorage.setItem('glb_battle_speed',String(BATTLE_SPEED))}catch(e){}toasts.push({n:BATTLE_SPEED+'X BATTLE SPEED',d:BATTLE_SPEED===1?'Normal battle speed':BATTLE_SPEED+' times faster battle simulation',l:150,ic:'⚡'})}
+let BATTLE_SPEED=(()=>{const v=+localStorage.getItem('glb_battle_speed');return Number.isInteger(v)&&v>=1&&v<=20?v:1})();
+const BATTLE_SPEED_STEPS=[1,2,3,4,5,8,10,12,15,20];
+function toggleBattleSpeed(){const i=BATTLE_SPEED_STEPS.indexOf(BATTLE_SPEED);BATTLE_SPEED=BATTLE_SPEED_STEPS[(i+1)%BATTLE_SPEED_STEPS.length];try{localStorage.setItem('glb_battle_speed',String(BATTLE_SPEED))}catch(e){}toasts.push({n:BATTLE_SPEED+'X BATTLE SPEED',d:BATTLE_SPEED===1?'Normal battle speed':BATTLE_SPEED+' times faster battle simulation',l:150,ic:'⚡'})}
 function is30FPS(){return FPS_CAP==='30'||(FPS_CAP==='auto'&&(QI<=1||auto30))}
 function cycleFPS(){const o=['30','60','auto'];FPS_CAP=o[(o.indexOf(FPS_CAP)+1)%o.length];if(FPS_CAP!=='auto')auto30=false;try{localStorage.setItem('glb_fps',FPS_CAP)}catch(e){}if(mTimer){clearInterval(mTimer);mTimer=setInterval(musTick,is30FPS()?65:40)}}
 function fpsLabel(){return FPS_CAP==='auto'?(is30FPS()?'AUTO (30)':'AUTO (60)'):FPS_CAP+' FPS'}
@@ -2527,7 +2528,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog));localStorage.
 function load(k,d){try{const q=JSON.parse(localStorage.getItem(k)||'null');return q&&typeof q==='object'?q:d}catch(e){return d}}
 function weekKey(){const d=new Date(),u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const y=u.getUTCFullYear(),start=new Date(Date.UTC(y,0,1));return y+'-'+String(Math.ceil((((u-start)/86400000)+1)/7)).padStart(2,'0')}
 function heroMastery(id){const k=String(id);if(!mastery[k])mastery[k]={xp:0,level:1};return mastery[k]}
-function addHeroMastery(id,xp){const m=heroMastery(id);m.xp+=xp;while(m.level<50&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[id]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}
+function addHeroMastery(id,xp){const m=heroMastery(id);m.xp+=xp;while(m.level<100&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[id]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}
 function addRep(n){prog.rep=Math.max(0,(Number(prog.rep)||0)+n);save()}
 function currentLevel(){return typeof glbPlayerLevel==='function'?glbPlayerLevel():1}
 function openWorld(){page=0;state='glbnewworld';ctl.style.display='none'}
@@ -2567,8 +2568,8 @@ function card(X,Y,W0,H0,fill,stroke){rr(X,Y,W0,H0,12,fill,stroke||'#ffffff30',2)
 function drawHub(){
  x.fillStyle='#050d1b';x.fillRect(0,0,W,H);
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#14345a');bg.addColorStop(.55,'#10172f');bg.addColorStop(1,'#080b18');x.fillStyle=bg;x.fillRect(0,0,W,H);
- txSafe('THE NEW WORLD',W/2,35,34,'#ffd56a');txSafe('Six frontiers · evolving bosses · hero mastery · secret endgame',W/2,59,13,'#b9d9f5');
- txSafe('REPUTATION  '+prog.rep.toLocaleString(),120,91,12,'#9be7ff','left');txSafe('HERO MASTERY  Lv '+heroMastery(ch).level+'/50',W/2,91,12,'#e6c9ff');txSafe('CAPTAIN LEVEL  '+currentLevel(),W-120,91,12,'#ffd56a','right');
+ txSafe('THE NEW WORLD',W/2,35,34,'#ffd56a');txSafe('Six frontiers · 18 bosses · 100-level mastery · secret endgame',W/2,59,13,'#b9d9f5');
+ txSafe('REPUTATION  '+prog.rep.toLocaleString(),120,91,12,'#9be7ff','left');txSafe('HERO MASTERY  Lv '+heroMastery(ch).level+'/100',W/2,91,12,'#e6c9ff');txSafe('CAPTAIN LEVEL  '+currentLevel(),W-120,91,12,'#ffd56a','right');
  const start=page*3,shown=ISLANDS.slice(start,start+3);
  shown.forEach((q,k)=>{const i=start+k,X=28+k*356,Y=110,open=i<=prog.unlocked||(i===5&&prog.secret);
   card(X,Y,330,270,open?'#102641':'#111827',open?q.color:'#45505e');
