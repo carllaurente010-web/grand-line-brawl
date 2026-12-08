@@ -2,7 +2,9 @@
    Keeps the original offline save model. All expansion progress uses glb_ keys. */
 (function(){
 'use strict';
-const CREW_KEY='glb_crew_team', BOND_KEY='glb_crew_bonds', EXP_KEY='glb_frontier_progress';
+const CREW_KEY='glb_crew_team', BOND_KEY='glb_crew_bonds', EXP_KEY='glb_frontier_progress', RECRUIT_KEY='glb_crew_recruits';
+let recruits=(()=>{try{const q=JSON.parse(localStorage.getItem(RECRUIT_KEY)||'[]');return Array.isArray(q)?q.filter(Number.isInteger):[]}catch(e){return[]}})();
+function saveRecruits(){try{localStorage.setItem(RECRUIT_KEY,JSON.stringify(recruits))}catch(e){}}
 const FRONTIER=[
  {name:'Sunken Crown Atoll',sky:['#164e63','#8bd3c7'],sea:['#075985','#082f49'],deck:['#b6a46a','#e9d8a6'],deco:2,bosses:['Coral Dreadlord','The Trench Maw','Abyssal Crown']},
  {name:'Stormglass Highlands',sky:['#263b75','#a5c9ff'],sea:['#244a75','#101c3a'],deck:['#8296b8','#d6e3ff'],deco:5,bosses:['Tempest Behemoth','Stormglass Hydra','Thunder Sovereign']},
@@ -25,7 +27,7 @@ function saveFrontier(){try{localStorage.setItem(EXP_KEY,JSON.stringify(frontier
 function bondOf(id){return bonds[id]||(bonds[id]={xp:0,level:1})}
 function bondNeed(level){return 18+Math.max(1,level)*12}
 function addBond(id,n){const b=bondOf(id);b.xp=(b.xp||0)+n;while(b.level<20&&b.xp>=bondNeed(b.level)){b.xp-=bondNeed(b.level);b.level++;if(typeof toasts!=='undefined')toasts.push({n:'Crew bond increased',d:CH[id].n+' reached Bond Lv '+b.level,l:180,ic:'💠'});}saveBonds()}
-function ownedHeroes(){const out=[];for(let i=0;i<CH.length;i++)if(heroOwned(i))out.push(i);return out}
+function ownedHeroes(){const out=[];for(let i=0;i<CH.length;i++)if(heroOwned(i)||recruits.includes(i))out.push(i);return out}
 function cleanSlots(){const own=ownedHeroes();crew.slots=crew.slots.filter((v,i,a)=>Number.isInteger(v)&&own.includes(v)&&a.indexOf(v)===i).slice(0,3);for(const id of own){if(crew.slots.length>=3)break;if(id!==ch&&!crew.slots.includes(id))crew.slots.push(id)}saveCrew()}
 cleanSlots();
 function crewRelicBonus(){return crew.relic==='vanguard'?1.12:1}
@@ -43,9 +45,11 @@ mkAllies=function(){if(crewActive&&!raidMode){crewInit();return}baseMkAllies()};
 const basePotStep=potStep;
 potStep=function(){basePotStep();if(crewActive&&!raidMode&&state==='play'&&!paused)allyStep()};
 const baseDrawAllies=drawAllies;
-drawAllies=function(){if(crewActive&&!raidMode){const old=raidMode;raidMode=true;try{baseDrawAllies()}finally{raidMode=old}}else baseDrawAllies()};
+drawAllies=function(){if(crewActive&&!raidMode){const old=raidMode;raidMode=true;try{baseDrawAllies()}finally{raidMode=old}}else baseDrawAllies();allies.forEach(a=>{if((a.swing||0)>0){const C=CH[a.hero],col=C.acc||'#fff';x.save();x.globalAlpha=Math.min(1,a.swing/8);x.strokeStyle=col;x.lineWidth=3+(a.comboHits%3);x.lineCap='round';x.beginPath();x.arc(a.x+a.face*18,a.y-42,20+(12-a.swing)*1.4,a.face>0?-1.25:Math.PI-1.25,a.face>0?1.25:Math.PI+1.25);x.stroke();if(a.comboHits>=3){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(a.x+a.face*23,a.y-42,29+(12-a.swing),a.face>0?-1:Math.PI-1,a.face>0?1:Math.PI+1);x.stroke()}x.restore()}})};
 const baseAllyStep=allyStep;
-allyStep=function(){const before=allies.map(a=>a.cb||0);baseAllyStep();allies.forEach((a,i)=>{const delta=Math.max(0,(a.cb||0)-before[i]);if(delta)addBond(a.hero,delta)})};
+allyStep=function(){const before=allies.map(a=>({cb:a.cb||0,sp:a.sp||0}));baseAllyStep();allies.forEach((a,i)=>{const delta=Math.max(0,(a.cb||0)-before[i].cb);if(delta){addBond(a.hero,delta);a.swing=12;a.comboHits=(a.comboHits||0)+delta;const C=CH[a.hero],target=en.filter(e=>e.hp>0&&e.em<=0).sort((u,v)=>Math.abs(u.x-a.x)-Math.abs(v.x-a.x))[0];if(target&&a.comboHits%3===0){for(let n=0;n<3;n++)fx.push({x:target.x+(n-1)*13,y:target.y-42,l:13,ty:'slash',col:n===1?'#fff':C.acc,a:(n-1)*.65});burst(target.x,target.y-35,C.acc,10,9);texts.push({x:a.x,y:a.y-112,s:'COMBO x'+a.comboHits,l:38,z:13,col:C.acc})}}if(a.swing>0)a.swing--;})};
+const baseCrewSpecial=allySpecial;allySpecial=function(a){baseCrewSpecial(a);const C=CH[a.hero],col=C.acc||'#80deea';flash=Math.max(flash,5);flashC=col;shake=Math.max(shake,7);for(let n=0;n<3;n++)fx.push({x:a.x,y:a.y-38,l:24+n*3,ty:'ring',col:n===1?'#fff':col,big:2+n*1.25});for(let n=0;n<8;n++){const an=n/8*Math.PI*2;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*7,vy:Math.sin(an)*7,l:28,col})}};
+const baseCrewUlt=allyUlt;allyUlt=function(a){baseCrewUlt(a);const C=CH[a.hero],col=C.acc||'#d9a7ff';flash=Math.max(flash,12);flashC='#fff';shake=Math.max(shake,16);fx.push({x:a.x,y:a.y-38,l:28,ty:'ring',col,big:7});fx.push({x:a.x,y:a.y-38,l:24,ty:'ring',col:'#fff',big:4});for(let n=0;n<44;n++){const an=n/44*Math.PI*2,v=4+(n%5)*1.8;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*v,vy:Math.sin(an)*v,l:38,col:n%4===0?'#fff':col})}texts.push({x:a.x,y:a.y-126,s:(C.sp||'CREW ULTIMATE').toUpperCase(),l:70,z:22,col})};
 const baseDmgAlly=dmgAlly;
 dmgAlly=function(e,d,dir){return baseDmgAlly(e,d*crewRelicBonus(),dir)};
 const baseIsI=isI;
@@ -64,12 +68,24 @@ function finishChallenge(){
 function beginFrontier(i){if(i>frontier.unlocked)return;frontierIndex=i;challengeKind='frontier';frontierBoss=0;challengeRewarded=false;newGame(ch,'bossrush');}
 function beginRaid(){frontierIndex=-1;challengeKind='raid';challengeRewarded=false;newGame(ch,'bossrush');}
 function beginEndless(){frontierIndex=-1;challengeKind='';crewActive=true;newGame(ch,'endless')}
-function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';allies=[];state='select';ctl.style.display='none';}
+function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';crewShop=false;allies=[];state='select';ctl.style.display='none';}
 let crewPage=0,crewSlot=0;
+let crewShop=false,crewShopPage=0;
+function buyCrewRecruit(id){const price=crewRecruitPrice(id);if(recruits.includes(id)||heroOwned(id)||Number(SOC.pearls||0)<price)return;SOC.pearls-=price;recruits.push(id);saveRecruits();socSave();cleanSlots();toasts.push({n:CH[id].n+' recruited!',d:'Crew companion unlocked · add them to a crew slot',l:260,ic:CH[id].e||'⚓'});sfx(800,.3,'sine',.07,500)}
+function crewRecruitPrice(id){return 12000+Math.max(0,id-2)*8500}
+function drawCrewShop(){
+ x.fillStyle='#071426';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#173d5b');g.addColorStop(1,'#080f20');x.fillStyle=g;x.fillRect(0,0,W,H);
+ tx('CREW RECRUITMENT',W/2,30,29,'#ffd23f');tx('Recruit companions with Pearls · playable hero ownership is not required',W/2,54,12,'#c5d8ea');
+ const ids=[];for(let i=2;i<CH.length;i++)if(!heroOwned(i))ids.push(i);const pages=Math.max(1,Math.ceil(ids.length/12));crewShopPage=Math.max(0,Math.min(pages-1,crewShopPage));
+ ids.slice(crewShopPage*12,crewShopPage*12+12).forEach((id,k)=>{const X=14+(k%4)*272,Y=72+Math.floor(k/4)*105,C=CH[id],owned=recruits.includes(id),price=crewRecruitPrice(id);rr(X,Y,258,96,12,'#10243f',owned?'#4caf50':C.acc||'#78909c',2);fig(X+38,Y+56,{s:.66,f:1,col:C.col,hat:HATS[id],mv:0});tx(C.n,X+78,Y+22,14,'#fff','left');tx((C.tag||'Crew Fighter')+' · '+(C.sp||'Special'),X+78,Y+41,9,'#b8cce2','left');tx(owned?'RECRUITED':'Recruit fee: '+price.toLocaleString()+' Pearls',X+78,Y+58,10,owned?'#9be79b':'#ffd23f','left');btn(X+78,Y+66,164,24,owned?'UNLOCKED ✓':'RECRUIT',()=>buyCrewRecruit(id),owned?'#2e7d32':SOC.pearls>=price?'#a66a19':'#45505e',11)});
+ btn(14,410,72,32,'◀',()=>crewShopPage=(crewShopPage+pages-1)%pages,'#455a8c',15);tx((crewShopPage+1)+' / '+pages,W/2,430,11,'#dfe9f5');btn(W-86,410,72,32,'▶',()=>crewShopPage=(crewShopPage+1)%pages,'#455a8c',15);btn(W/2-105,450,210,36,'BACK TO MY CREW',()=>{crewShop=false},'#37474f',14);
+}
 function drawCrew(){
+ if(crewShop){drawCrewShop();return}
  x.fillStyle='#071426';x.fillRect(0,0,W,H);
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#143b5b');g.addColorStop(1,'#080f20');x.fillStyle=g;x.fillRect(0,0,W,H);
  tx('CAPTAIN’S CREW',W/2,28,29,'#ffd23f');
+ btn(W-164,10,145,32,'RECRUIT CREW',()=>{crewShop=true},'#a66a19',12);
  tx('Choose up to 3 owned heroes · companions fight beside you and gain bond levels',W/2,51,12,'#c5d8ea');
  cleanSlots();
  for(let k=0;k<3;k++){
@@ -81,7 +97,7 @@ function drawCrew(){
   btn(X+238,Y+46,78,25,'SELECT',()=>crewSlot=k,crewSlot===k?'#b8860b':'#455a8c',10);
  }
  const own=ownedHeroes(),pages=Math.max(1,Math.ceil(own.length/12));crewPage=Math.max(0,Math.min(pages-1,crewPage));
- tx('OWNED HEROES  '+own.length+'/'+CH.length,W/2,166,14,'#ffd23f');
+ tx('AVAILABLE CREW  '+own.length+'/'+CH.length,W/2,166,14,'#ffd23f');
  own.slice(crewPage*12,crewPage*12+12).forEach((id,k)=>{
   const X=14+(k%6)*178,Y=178+Math.floor(k/6)*68,b=bondOf(id),active=crew.slots.includes(id);
   rr(X,Y,166,62,8,'#10243f',active?'#4caf50':'#ffffff35',2);
