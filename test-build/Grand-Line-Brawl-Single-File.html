@@ -1543,10 +1543,15 @@ function drawShopX(){if(!p.stock||p.stock.w!==wave)stockGen();const gear=shopTab
   bt.push({X,Y,w,h,fn:()=>{if(!ok)return;if(gear)buyGear(it);else{p.ber-=it.price;addPot(it.id)}sfx(700,.15,'sine',.06,400)}})})}
 function drawShopPerm(){tx('PERMANENT UPGRADES — kept forever, every run',W/2,68,13,'#ffd23f');const cols=3,w=Math.floor((W-32)/cols)-8;PERMD.forEach((d,i)=>{const L=PERM[i]||0,X=12+(i%cols)*(w+8),Y=82+Math.floor(i/cols)*174,h=158,mx=L>=PERM_MAX,c=permCost(L),ok=!mx&&p.ber>=c;rr(X,Y,w,h,12,'#10243f',ok?'#ffd23f':'#fff4',2);tx(d[0],X+w/2,Y+29,28,'#fff','center',false);tx(d[1],X+w/2,Y+55,15);tx('Lv '+L+' / '+PERM_MAX,X+w/2,Y+76,12,'#9ad');wrapT(d[2],X+w/2,Y+96,w-18,10);tx('+'+(L*d[3]*100).toFixed(1)+'%',X+w/2,Y+119,13,'#9be79b');rr(X+8,Y+130,w-16,23,7,ok?'#2e9e4f':'#555','#fff',1);tx(mx?'MAX':'🪙 '+fmtN(c),X+w/2,Y+142,11);bt.push({X,Y,w,h,fn:()=>{const c2=permCost(PERM[i]||0);if((PERM[i]||0)>=PERM_MAX||p.ber<c2)return;p.ber-=c2;PERM[i]=(PERM[i]||0)+1;localStorage.setItem('glb_perm',JSON.stringify(PERM));if(i===0)p.dm*=1+d[3];else if(i===1)p.armor=(p.armor||0)+d[3];else if(i===2){const o=p.maxhp;p.maxhp=Math.round(p.maxhp*(1+d[3]));p.hp+=p.maxhp-o}else if(i===3)p.as=Math.min(3,(p.as||1)*(1+d[3]));else if(i===4)p.critb=(p.critb||0)+d[3];else if(i===5)p.bb=(p.bb||1)*(1+d[3]);sfx(800,.2,'sine',.07,500);texts.push({x:W/2,y:60,s:d[1]+' UP!',l:50,z:20,col:'#ffd23f'})}})});}
 
+let berryScrollY=0;
+function berryShopMaxScroll(){if(msTab==='up'){let n=0;SHOP.forEach(it=>{if(!it.flat)n++});return Math.max(0,70+Math.ceil(n/5)*106-(H-56))}if(msTab==='gear')return Math.max(0,454-(H-56));if(msTab==='pot')return Math.max(0,90+Math.ceil(PB.length/7)*186-(H-56));return Math.max(0,76+Math.ceil(PERMD.length/3)*220-(H-56))}
 function drawMenuShop(){
+ berryScrollY=Math.max(0,Math.min(berryScrollY,berryShopMaxScroll()));
  x.fillStyle='#0b1426';x.fillRect(0,0,W,H);
  [['up','UPGRADES'],['gear','GEAR'],['pot','POTIONS'],['perm','FOREVER']].forEach((q,i)=>btn(12+i*118,8,112,34,q[1],()=>{msTab=q[0]},msTab===q[0]?'#e3353a':'#37474f',13));
  tx('🪙 '+BANK.toLocaleString(),W/2+210,26,22,'#ffd23f');btn(W-110,8,98,34,'◀ BACK',()=>{svM();state='title'},'#37474f',14);
+ const berryButtonStart=bt.length;
+ x.save();x.beginPath();x.rect(0,44,W,Math.max(1,H-56));x.clip();x.translate(0,-berryScrollY);
  const card=(X,Y,w,h,ok,col)=>rr(X,Y,w,h,12,'#10243f',col||(ok?'#ffd23f':'#fff4'),3),btnBox=(X,Y,w,h,ok,label,sz)=>{rr(X,Y,w,h,9,ok?'#2e9e4f':'#555','#fff',2);tx(label,X+w/2,Y+h/2+1,sz||14)},ping=()=>{sfx(750,.15,'sine',.06,400);svM()};
  if(msTab==='up'){const L=[];SHOP.forEach((it,i)=>{if(!it.flat)L.push(i)});tx('Permanent upgrades — bought once, active in every run',W/2,58,13,'#9ad');const cols=5,w=Math.floor((W-24)/cols)-8,h=98;
   L.forEach((i,k)=>{const it=SHOP[i],r=Math.floor(k/cols),X=12+(k%cols)*(w+8),Y=70+r*106,lvl=PLV[i]||0,mx=lvl>=PLV_MAX,pr=Math.round(it.base*8*Math.pow(1.12,lvl)),ok=!mx&&BANK>=pr;
@@ -1563,8 +1568,11 @@ function drawMenuShop(){
    card(X,Y,w,h,ok,it.col);tx(it.e,X+w/2,Y+28,30,'#fff','center',false);wrapT(it.n,X+w/2,Y+58,w-10,12);wrapT(it.d,X+w/2,Y+86,w-12,10);tx('Owned '+cnt+'/'+it.max,X+w/2,Y+124,11,'#9ad','center',false);btnBox(X+8,Y+136,w-16,30,ok,full?'FULL':'🪙 '+fmtN(it.price),13);
    bt.push({X,Y,w,h,fn:()=>{if((INV[it.id]||0)>=it.max||BANK<it.price)return;BANK-=it.price;INV[it.id]=(INV[it.id]||0)+1;ping()}})})}
  else{tx('Forever upgrades — kept permanently',W/2,58,13,'#9ad');const w=Math.floor((W-24)/3)-8;
-  PERMD.forEach((d,i)=>{const L=PERM[i],X=12+i*(w+8),Y=76,h=330,mx=L>=PERM_MAX,c=permCost(L),ok=!mx&&BANK>=c;card(X,Y,w,h,ok);tx(d[0],X+w/2,Y+60,56,'#fff','center',false);tx(d[1],X+w/2,Y+112,26);tx('Lv '+L+' / '+PERM_MAX,X+w/2,Y+146,18,'#9ad');wrapT(d[2],X+w/2,Y+178,w-30,14);tx('Now: +'+(i===1?(L*d[3]*100).toFixed(1):Math.round(L*d[3]*100))+'%',X+w/2,Y+226,16,'#9be79b');btnBox(X+20,Y+256,w-40,52,ok,mx?'MAX':'🪙 '+fmtN(c),20);
+  PERMD.forEach((d,i)=>{const L=PERM[i],X=12+(i%3)*(w+8),Y=76+Math.floor(i/3)*220,h=206,mx=L>=PERM_MAX,c=permCost(L),ok=!mx&&BANK>=c;card(X,Y,w,h,ok);tx(d[0],X+w/2,Y+34,42,'#fff','center',false);tx(d[1],X+w/2,Y+78,21);tx('Lv '+L+' / '+PERM_MAX,X+w/2,Y+104,15,'#9ad');wrapT(d[2],X+w/2,Y+128,w-30,12);tx('Now: +'+(i===1?(L*d[3]*100).toFixed(1):Math.round(L*d[3]*100))+'%',X+w/2,Y+163,14,'#9be79b');btnBox(X+20,Y+172,w-40,28,ok,mx?'MAX':'🪙 '+fmtN(c),15);
    bt.push({X,Y,w,h,fn:()=>{const c2=permCost(PERM[i]);if(PERM[i]>=PERM_MAX||BANK<c2)return;BANK-=c2;PERM[i]++;ping()}})})}
+ x.restore();
+ for(let i=berryButtonStart;i<bt.length;i++){bt[i].Y-=berryScrollY;if(bt[i].Y+bt[i].h<44||bt[i].Y>H-12)bt[i].fn=()=>{}}
+ if(berryShopMaxScroll()>0){rr(W-16,48,5,H-64,3,'#ffffff22');const track=H-64,thumb=Math.max(28,track*track/(track+berryShopMaxScroll()));rr(W-16,48+(track-thumb)*(berryScrollY/berryShopMaxScroll()),5,thumb,3,'#ffd23f')}
 }
 function autoStock(bo){if(!p.stock||p.stock.w!==wave)stockGen();const bud=p.ber;let spent=0;const note=n=>bo[n]=(bo[n]||0)+1,buyP=(b,n)=>{const P=ITM[p.stock.pot[PB.findIndex(q=>q.id===b)]];while(pc(b)<n&&p.ber>=P.price&&spent+P.price<=bud*.5&&(p.pot[P.id]||0)<P.max){p.ber-=P.price;spent+=P.price;addPot(P.id);note(P.n)}};
  buyP('hp1',3);if(wave>=6)buyP('regen',1);if(wave>=10)buyP('hp2',1);if(wave>=15)buyP('revive',1);
@@ -2559,7 +2567,7 @@ function modeStart(mode){
  if(mode==='endless'){beginEndless();return}
  if(mode==='bounty'){newGame(ch,'bounty');return}
  if(mode==='xmas'){if(typeof xmasActive==='function'&&xmasActive())newGame(ch,'xmas');else{state='xmas';ctl.style.display='none'}return}
- newGame(ch);
+ newGame(ch,mode);
 }
 const baseDraw=draw;
 draw=function(){
