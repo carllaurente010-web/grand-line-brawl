@@ -2648,7 +2648,8 @@ update=function(){
    if(boss&&low)e.dmg=Math.max(e.dmg||0,(e._nwBaseDmg??(e._nwBaseDmg=e.dmg||0))*1.3);
   });
  }
- baseUpdate();
+ const guardScale=1-eraSkill().guard*.03,savedEnemyDamage=[];if(inBattle&&state==='play'&&!paused&&guardScale<1)en.forEach(e=>{if(e&&typeof e.dmg==='number'){savedEnemyDamage.push([e,e.dmg]);e.dmg*=guardScale}});
+ baseUpdate();savedEnemyDamage.forEach(([e,d])=>{if(e)e.dmg=d});
  if(eraComboTimer>0)eraComboTimer--;else eraCombo=0;
  if(battleKind==='tower'&&state==='play'&&wave>era.towerBest){era.towerBest=wave;eraTowerBest=wave;try{localStorage.setItem('glb_era_tower_best',String(wave))}catch(e){}eraSave();if(wave>=25)eraAch('tower_25')}
  if(eraFinisher>0)eraFinisher--;
@@ -2667,7 +2668,7 @@ draw=function(){
  if(state==='glbfrontier'){
   btn(W-270,10,245,34,'⚔ THE NEW WORLD 2.3',openWorld,'#8054a5',13);
  }
- if(state==='play'&&inBattle){drawWeather();if(eraCombo>1){tx('COMBO '+eraCombo,W/2,82,18,'#ffd66b')}const raging=en.find(z=>z&&z.ty==='boss'&&z.hp>0&&z.hp/Math.max(1,z.max)<.35);if(raging)tx('BOSS ENRAGED · FINAL PHASE',W/2,108,12,'#ff806d');if(eraFinisher>0){x.save();x.globalAlpha=Math.min(1,eraFinisher/18);tx('CINEMATIC FINISH!',W/2,H*.28,30,'#ffe18a');tx(eraFinisherName,W/2,H*.28+27,15,'#fff');x.restore()}}
+ if((state==='play'||state==='shop')&&inBattle){if(state==='play')drawWeather();if(eraCombo>1){tx('COMBO '+eraCombo,W/2,82,18,'#ffd66b')}const raging=en.find(z=>z&&z.ty==='boss'&&z.hp>0&&z.hp/Math.max(1,z.max)<.35);if(raging)tx('BOSS ENRAGED · FINAL PHASE',W/2,108,12,'#ff806d');if(eraFinisher>0){x.save();x.globalAlpha=Math.min(1,eraFinisher/18);tx('CINEMATIC FINISH!',W/2,H*.28,30,'#ffe18a');tx(eraFinisherName,W/2,H*.28+27,15,'#fff');x.restore()}}
 };
 const baseCashOut=cashOut;
 cashOut=function(){if(inBattle){inBattle=false;activeIsland=-1}baseCashOut()};
