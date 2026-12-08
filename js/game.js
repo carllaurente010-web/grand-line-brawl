@@ -2839,10 +2839,10 @@ function glbExpFinish(win){
 }
 function glbExpStartNode(i){
  glbExpNode=i;const type=GLB_EXP_NODES[i][0];
- if(type==='SHOP'){if(BANK>=25000){BANK-=25000;try{localStorage.setItem('glb_bank',String(BANK))}catch(e){};p=null;glbExpReward(.55)}else glbExp.lastReward=0;return}
- if(type==='MYSTERY EVENT'){const r=Math.random();if(r<.34){BANK+=30000;glbExp.lastReward=30000}else if(r<.67){glbExp.danger=Math.min(50,glbExp.danger+1);glbExp.lastReward=0}else{glbExp.lastReward=1}try{localStorage.setItem('glb_bank',String(BANK))}catch(e){}glbExpSave();return}
- if(type==='REST STOP'){glbExp.lastReward=2;glbExpSave();return}
- if(type==='RELIC TRIAL'){glbExp.lastReward=3;glbExpSave();return}
+ if(type==='SHOP'){if(BANK>=25000){BANK-=25000;try{localStorage.setItem('glb_bank',String(BANK))}catch(e){};glbExpReward(.55)}else{glbExp.lastReward=0;if(typeof toasts!=='undefined')toasts.push({n:'SHOP CLOSED',d:'Need 25,000 Berries to buy a voyage boost',l:180,ic:'◆'})}return}
+ if(type==='MYSTERY EVENT'){const r=Math.random();if(r<.34){BANK+=30000;glbExp.lastReward=30000}else if(r<.67){glbExp.danger=Math.min(50,glbExp.danger+1);glbExp.lastReward=0}else{glbExp.lastReward=1}try{localStorage.setItem('glb_bank',String(BANK))}catch(e){}glbExpSave();if(typeof toasts!=='undefined')toasts.push({n:'MYSTERY EVENT',d:r<.34?'+30,000 Berries':r<.67?'Danger increased by 1':'A quiet passage · no reward',l:200,ic:'?' });return}
+ if(type==='REST STOP'){glbExp.lastReward=2;glbExpSave();if(typeof toasts!=='undefined')toasts.push({n:'REST STOP',d:'Your crew recovered for the next voyage',l:180,ic:'✚'});return}
+ if(type==='RELIC TRIAL'){glbExp.lastReward=3;glbExpSave();if(typeof toasts!=='undefined')toasts.push({n:'RELIC TRIAL',d:'Trial cleared · voyage bonus recorded',l:180,ic:'◇'});return}
  glbExpBossIndex=type==='FINAL CONQUEST'?2:type==='BOSS CAMP'?((glbExp.clears%2)?1:0):-1;
  glbExpRun=true;glbExpHazard=0;
  newGame(ch,'bossrush');
