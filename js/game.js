@@ -2895,3 +2895,42 @@ cashOut=function(){if(glbExpRun){glbExpFinish(false);return}glbExpPrevCashOut()}
 window.glbExpeditionStatus=()=>({danger:glbExp.danger,clears:glbExp.clears,records:{...glbExp.records},bosses:GLB_EXP_BOSSES.map((b,i)=>({name:b.name,defeated:glbExp.records.bosses.includes(i)}))});
 
 })();
+
+
+/* v14.3 — three offline captain build presets */
+(()=>{
+ const KEY='glb_build_presets_v143';
+ const load=()=>{try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+ let presets=load(),notice='Save your current upgrades and equipment into a slot';
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(presets))}catch(e){}};
+ function capture(){return {plv:JSON.parse(JSON.stringify(PLV)),eqg:JSON.parse(JSON.stringify(EQG)),inv:JSON.parse(JSON.stringify(INV)),savedAt:Date.now()}}
+ function applyBuild(i){const b=presets[i];if(!b)return;PLV=JSON.parse(JSON.stringify(b.plv||[]));EQG=JSON.parse(JSON.stringify(b.eqg||{}));INV=JSON.parse(JSON.stringify(b.inv||{}));svM();notice='Build '+(i+1)+' equipped · upgrades and gear restored';}
+ function drawBuilds(){
+  bt=[];x.fillStyle='#071426';x.fillRect(0,0,W,H);
+  const gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#183d5b');gr.addColorStop(1,'#080f20');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  tx('CAPTAIN BUILD PRESETS',W/2,42,29,'#ffd66b');tx('3 offline save slots · upgrades, equipment and inventory snapshot',W/2,66,12,'#c8d9ec');
+  btn(16,14,92,30,'◀ BACK',()=>state='title','#37474f',12);
+  for(let i=0;i<3;i++){
+   const X=75+i*320,Y=112,b=presets[i],exists=!!b;
+   rr(X,Y,270,230,14,'#10243f',exists?'#ffd66b':'#607d8b',2);
+   tx('PRESET '+(i+1),X+135,Y+32,20,'#fff');
+   tx(exists?'SAVED BUILD':'EMPTY SLOT',X+135,Y+66,13,exists?'#9be79b':'#9db1c7');
+   if(exists){
+    const count=Object.keys(b.eqg||{}).filter(k=>b.eqg[k]).length;
+    tx('Permanent upgrade entries: '+(b.plv||[]).length,X+135,Y+101,11,'#c8d9ec');
+    tx('Equipped gear slots: '+count,X+135,Y+122,11,'#c8d9ec');
+    tx('Inventory snapshot saved',X+135,Y+143,11,'#c8d9ec');
+    btn(X+20,Y+162,230,28,'EQUIP BUILD',()=>applyBuild(i),'#287b55',12);
+    btn(X+20,Y+195,108,25,'OVERWRITE',()=>{presets[i]=capture();save();notice='Preset '+(i+1)+' updated'},'#8a6422',11);
+    btn(X+142,Y+195,108,25,'DELETE',()=>{presets[i]=null;save();notice='Preset '+(i+1)+' cleared'},'#8b3c42',11);
+   }else btn(X+20,Y+162,230,36,'SAVE CURRENT BUILD',()=>{presets[i]=capture();save();notice='Current build saved to preset '+(i+1)},'#287b86',12);
+  }
+  tx(notice,W/2,390,12,'#ffe08a');
+  tx('Presets are stored on this device and do not use cloud saves',W/2,424,11,'#9db1c7');
+ }
+ const prevDraw=draw;
+ draw=function(){if(state==='glbbuilds'){drawBuilds();return}prevDraw();if(state==='title')btn(W-220,96,198,34,'⚔ BUILD PRESETS',()=>{presets=load();notice='Save your current upgrades and equipment into a slot';state='glbbuilds'},'#70539a',13)};
+ const prevUpdate=update;
+ update=function(){if(state==='glbbuilds')return;prevUpdate()};
+ window.glbBuildPresetsStatus=()=>({slots:presets.map((b,i)=>({slot:i+1,saved:!!b}))});
+})();
