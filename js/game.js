@@ -2478,7 +2478,7 @@ function drawResult(kind){
  x.fillStyle='#071426';x.fillRect(0,0,W,H);const g=x.createRadialGradient(W/2,180,10,W/2,180,350);g.addColorStop(0,kind==='frontier'?'#17566b':'#512b79');g.addColorStop(1,'#070b18');x.fillStyle=g;x.fillRect(0,0,W,H);
  tx(kind==='frontier'?'FRONTIER CONQUERED!':'RAID CLEAR!',W/2,86,40,'#ffd23f');tx(kind==='frontier'?FRONTIER[frontierIndex].name:'Three phase bosses defeated',W/2,130,22,'#fff');tx(kind==='frontier'?'+60,000 Berries   +40 Pearls':'+100,000 Berries   +75 Pearls',W/2,190,24,'#9be79b');tx(kind==='frontier'?'New island progress saved · crew relic unlocked':'Raid rewards saved to your captain account',W/2,230,15,'#b8d7ee');btn(W/2-220,310,200,56,'EXPLORE MORE',()=>{challengeKind='';frontierIndex=-1;state='glbfrontier'},'#168bba',18);btn(W/2+20,310,200,56,'MENU',exitExpansion,'#37474f',20);
 }
-const MODE_LEVELS={crew:5,xmas:5,bounty:10,frontier:15,raid:20,endless:25,rank:30};
+const MODE_LEVELS={crew:5,xmas:5,bounty:10,frontier:15,raid:20,endless:25,rank:30,era:15};
 let glbStoryHeroPicker=false,glbStoryHeroPage=0;
 function glbDrawStoryHeroPicker(){
  const owned=CH.map((h,i)=>i).filter(i=>heroOwned(i)),pages=Math.max(1,Math.ceil(owned.length/6));glbStoryHeroPage=Math.max(0,Math.min(pages-1,glbStoryHeroPage));
@@ -2515,8 +2515,8 @@ draw=function(){
   bt=bt.filter(q=>q.Y<392);
   x.fillStyle='#071426';x.fillRect(0,392,W,108);
   tx('CHOOSE GAME MODE',W/2,402,12,'#ffd23f');
-  const modes=[['STORY','story','#247a45'],['BOUNTY HUNT','bounty','#087e8b'],['RAID CHALLENGE','raid','#8e44ad'],['EXPLORE ISLANDS','frontier','#087e8b'],['ENDLESS','endless','#455a8c'],['RANKED','rank','#b8860b'],['CHRISTMAS','xmas','#168bba'],['MY CREW','crew','#176b83']];
-  modes.forEach((m,i)=>{const col=i%4,row=Math.floor(i/4),X=12+col*272,Y=410+row*42,need=MODE_LEVELS[m[1]]||1,lv=typeof glbPlayerLevel==='function'?glbPlayerLevel():1,locked=lv<need;btn(X,Y,260,36,m[0]+(locked?' · LV '+need:''),()=>{if(m[1]==='story'){glbStoryHeroPage=0;glbStoryHeroPicker=true}else modeStart(m[1])},locked?'#45505e':m[2],12)});if(glbStoryHeroPicker)glbDrawStoryHeroPicker();
+  const modes=[['STORY','story','#247a45'],['BOUNTY HUNT','bounty','#087e8b'],['RAID CHALLENGE','raid','#8e44ad'],['EXPLORE ISLANDS','frontier','#087e8b'],['ENDLESS','endless','#455a8c'],['RANKED','rank','#b8860b'],['CHRISTMAS','xmas','#168bba'],['MY CREW','crew','#176b83'],['EMPEROR ERA','era','#9b4f78']];
+  modes.forEach((m,i)=>{const col=i%5,row=Math.floor(i/5),X=12+col*216,Y=410+row*42,need=MODE_LEVELS[m[1]]||1,lv=typeof glbPlayerLevel==='function'?glbPlayerLevel():1,locked=lv<need;btn(X,Y,204,36,m[0]+(locked?' · LV '+need:''),()=>{if(m[1]==='era'){if(locked)return;state='glbnewworld';eraOpen=true;eraTab=1;ctl.style.display='none';return}if(m[1]==='story'){glbStoryHeroPage=0;glbStoryHeroPicker=true}else modeStart(m[1])},locked?'#45505e':m[2],12)});if(glbStoryHeroPicker)glbDrawStoryHeroPicker();
  }
 };
 const baseCashOut=cashOut;
