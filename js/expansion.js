@@ -64,7 +64,7 @@ function finishChallenge(){
 function beginFrontier(i){if(i>frontier.unlocked)return;frontierIndex=i;challengeKind='frontier';frontierBoss=0;challengeRewarded=false;newGame(ch,'bossrush');}
 function beginRaid(){frontierIndex=-1;challengeKind='raid';challengeRewarded=false;newGame(ch,'bossrush');}
 function beginEndless(){frontierIndex=-1;challengeKind='';crewActive=true;newGame(ch,'endless')}
-function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';allies=[];state='title';ctl.style.display='none';}
+function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';allies=[];state='select';ctl.style.display='none';}
 let crewPage=0,crewSlot=0;
 function drawCrew(){
  x.fillStyle='#071426';x.fillRect(0,0,W,H);
