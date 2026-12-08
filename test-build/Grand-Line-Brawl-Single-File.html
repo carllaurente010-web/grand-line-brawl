@@ -1793,7 +1793,7 @@ const ALLYSAY={friendly:["Let's go team!","I got you!","Nice hit!"],troll:['Too 
 function raidSquad(){if(!SOC.clan)return[];const on=SOC.clan.mem.filter(i=>isOnline(NP[i])),off=SOC.clan.mem.filter(i=>!isOnline(NP[i]));return on.concat(off).slice(0,3)}
 function mkAllies(){allies=[];raidSquad().forEach((id,k)=>{const pl=NP[id];allies.push({id,pl,hero:pl.hero,x:Math.max(30,Math.min(W-30,p.x+(k-1)*110)),y:G,face:1,hp:300+pl.lv*4,max:300+pl.lv*4,cd:40+k*12,down:0,say:200+k*150,flash:0,tr:null,k})});
  allies.forEach(a=>texts.push({x:a.x,y:a.y-100,s:a.pl.name.slice(0,12)+' joins!',l:80,z:14,col:'#9be79b'}))}
-function dmgAlly(e,d,dir){inAllyDmg=true;dmg(e,d,dir,false,{raw:true});inAllyDmg=false}
+function dmgAlly(e,d,dir){const npcDamage=Math.max(1000,Math.min(100000,Number(d)||0));inAllyDmg=true;try{dmg(e,npcDamage,dir,false,{raw:true})}finally{inAllyDmg=false}}
 function hurtAlly(a,d){if(a.down>0)return;a.hp-=d;a.flash=10;texts.push({x:a.x,y:a.y-85,s:'-'+Math.round(d),l:30,z:14,col:'#ff8a80'});if(a.hp<=0){a.hp=0;a.down=420;texts.push({x:a.x,y:a.y-100,s:'DOWN!',l:60,z:18,col:'#ff5252'})}}
 const ALLY_AT=[{d:7,col:'#ffd7a8'},{d:8,col:'#ff7a18',pois:240},{d:6,col:'#8fe3ff',frz:150},{d:8,col:'#fff59d'},{d:9,col:'#ffcc80'},{d:10,col:'#e1bee7'},{d:6,col:'#cfd8dc',kb:12,shield:1},{d:9,col:'#b0bec5'},{d:6,col:'#aed581',pois:360},{d:6,col:'#81d4fa',kb:20},{d:8,col:'#ffcdd2'},{d:4,col:'#b2ebf2',slow:300},{d:10,col:'#ffcc80'},{d:9,col:'#c8e6c9'},{d:6,col:'#b39ddb',pull:1},{d:5,col:'#fff59d',heal:.35,shield:1}];
 const aSay=(a,s,col)=>texts.push({x:a.x,y:a.y-105,s,l:70,z:14,col:col||PCOL[a.pl.pers]||'#fff'});
