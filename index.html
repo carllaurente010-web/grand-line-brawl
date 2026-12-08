@@ -2122,9 +2122,10 @@ function drawChristmasLobby(){x.fillStyle='#071a32';x.fillRect(0,0,W,H);const g=
     tx('🔒',X+54,Y+85,34,'#fff','center',false);
     if(C.lk){wrapT(C.lkt||'Story locked',X+112,Y+105,w-124,10)}
     else{
+     const need=heroRequiredLevel(i),levelOK=glbPlayerLevel()>=need;
      tx(C.n,X+112,Y+25,17,'#fff','left',false);
      tx('🦪 '+C.price.toLocaleString()+' Pearls',X+112,Y+67,13,'#ffd23f','left',false);
-     btn(X+112,Y+112,210,38,'UNLOCK HERO',()=>buyHero(i),SOC.pearls>=C.price?'#c58a20':'#45505e',14);
+     btn(X+112,Y+112,210,38,levelOK?'UNLOCK HERO':'NEED CAPTAIN LV '+need,()=>{if(levelOK)buyHero(i)},levelOK&&SOC.pearls>=C.price?'#c58a20':'#45505e',14);
     }
    }
   });
