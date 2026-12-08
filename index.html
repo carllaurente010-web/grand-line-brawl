@@ -1,8 +1,15 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Grand Line Brawl</title>
-<link rel="stylesheet" href="./css/style.css"></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Grand Line Brawl</title>
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Rotate your phone to landscape</div><div style="font-size:14px;font-weight:normal;opacity:.7">The game pauses until you rotate</div></div>
 <div id="wrap"><canvas id="c" width="1100" height="500"></canvas></div>
-<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Fixed Canvas 2D arc rendering errors</li><li>Social screen simplified to Shop only</li><li>Removed Global Chat, NPC social feeds, clans, wars, raids, friends and DMs</li><li>Shop features remain available including Gacha, Heroes, Pets and Daily Quests</li><li>Battle Auto Play is still available</li><li>3X battle speed, 20 new islands, 20 bosses up to wave 180 and 20 wave events</li><li>NEW HERO: Astral Wraith with a custom twin-comet combat animation and Event Horizon ultimate VFX</li><li>Battle speed now supports 1X, 2X, 3X, 4X and 5X (tap speed or press keys 1–5)</li><li>Hard gives +15% berries, Nightmare +30%, and Hell +50% from battle rewards; harder modes keep their existing score bonuses</li><li>Cloud saves now detect cross-device conflicts and prevent silent overwrites</li><li>Automatic cloud save retries when your connection returns</li><li>Restore up to 10 older cloud save versions</li><li>Stronger password rules for new accounts and optimized account-only database security</li><li>New Captain’s Crew: recruit up to 3 owned heroes to fight beside you</li><li>Crew bonds level up as allies fight and unlock stronger support</li><li>Three Frontier Islands with 9 new boss encounters and permanent crew relic rewards</li><li>New solo Raid Challenge with 3 boss phases and large rewards</li><li>Endless Survival shortcut and crew support outside Ranked</li><li>Mobile performance improvements and existing offline saves preserved</li></ul><p>Tip: use the Account panel to upload, restore or recover cloud progress</p><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
+<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Battle speed expanded to 1X, 2X, 3X, 4X, 5X, 8X, 10X, 12X, 15X and 20X</li><li>Hero mastery progression extended from level 50 to level 100</li><li>New World mastery and island progression retained</li><li>High-speed simulation is experimental and may run hot on low-end phones</li><li>Hero Evolution stages for all owned heroes with saved XP and permanent damage bonuses</li><li>10 new playable heroes and 10 new pets added to existing shops</li><li>Pet Evolution now persists through local saves with three permanent tiers</li><li>Berry Shop permanent upgrades now cap at level 1000</li><li>Story campaign expanded to 2000 waves with 1000 additional waves, tougher late-game enemies and boss milestones every 6 waves</li><li>Single-file test copy with all game code embedded</li><li>Original separate-file version remains untouched</li><li>Includes the New World 2.1 test branch features</li></ul><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
 <div id="ctl">
 <div class="b" id="l" data-k="a">◀</div><div class="b" id="r" data-k="d">▶</div>
 <div class="b" id="j" data-k="w">JUMP</div><div class="b" id="d" data-k="l">DASH</div>
@@ -32,5 +39,5 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./js/game.js"></script>
-<script src="./js/hero-visuals.js"></script>
-<script src="./js/expansion.js"></script></body></html>
+</body>
+</html>
