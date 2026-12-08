@@ -2433,20 +2433,26 @@ function crewUpgradeData(id){const b=bondOf(id);if(!b.upgrades||typeof b.upgrade
 function crewUpgradeCost(id,key){const lv=crewUpgradeData(id)[key]||0;return Math.round((12000+id*1100)*Math.pow(1.72,lv))}
 function buyCrewUpgrade(id,key){const up=crewUpgradeData(id),cost=crewUpgradeCost(id,key);if(up[key]>=10||BANK<cost)return;BANK-=cost;up[key]++;saveBonds();localStorage.setItem('glb_bank',String(BANK));if(typeof svM==='function')svM();toasts.push({n:CH[id].n+' upgraded',d:key.toUpperCase()+' Lv '+up[key]+' · '+cost.toLocaleString()+' Berries',l:220,ic:'⚓'});sfx(700,.2,'sine',.06,350)}
 function bondNeed(level){return 18+Math.max(1,level)*12}
-function addBond(id,n){const b=bondOf(id);b.xp=(b.xp||0)+n;while(b.level<20&&b.xp>=bondNeed(b.level)){b.xp-=bondNeed(b.level);b.level++;if(typeof toasts!=='undefined')toasts.push({n:'Crew bond increased',d:CH[id].n+' reached Bond Lv '+b.level,l:180,ic:'💠'});}saveBonds()}
+/* Pair bonds are keyed by both hero IDs, so every captain/companion pairing has its own saved progression. */
+function pairBondKey(a,b){const lo=Math.min(Number(a),Number(b)),hi=Math.max(Number(a),Number(b));return 'pair_'+lo+'_'+hi}
+function pairBondOf(a,b){if(!Number.isInteger(Number(a))||!Number.isInteger(Number(b))||Number(a)===Number(b))return{xp:0,level:0};const k=pairBondKey(a,b);let q=bonds[k];if(!q||typeof q!=='object')q=bonds[k]={xp:0,level:0};q.xp=Math.max(0,Number(q.xp)||0);q.level=Math.max(0,Math.min(5,Number(q.level)||0));return q}
+function pairBondNeed(level){return 40+Math.max(0,level)*35}
+function addPairBond(a,b,n){if(!Number.isInteger(Number(a))||!Number.isInteger(Number(b))||Number(a)===Number(b)||!CH[a]||!CH[b])return;const q=pairBondOf(a,b);if(q.level>=5)return;q.xp+=Math.max(1,Math.floor((Number(n)||1)*.5));while(q.level<5&&q.xp>=pairBondNeed(q.level)){q.xp-=pairBondNeed(q.level);q.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO BOND LEVEL UP',d:CH[a].n+' + '+CH[b].n+' · Bond Lv '+q.level+'/5',l:230,ic:'💠'});}saveBonds()}
+function pairBondBonus(a,b){return 1+pairBondOf(a,b).level*.012}
+function addBond(id,n){const b=bondOf(id);b.xp=(b.xp||0)+n;while(b.level<20&&b.xp>=bondNeed(b.level)){b.xp-=bondNeed(b.level);b.level++;if(typeof toasts!=='undefined')toasts.push({n:'Crew bond increased',d:CH[id].n+' reached Bond Lv '+b.level,l:180,ic:'💠'});}if(Number.isInteger(ch)&&ch!==id)addPairBond(ch,id,n);saveBonds()}
 function ownedHeroes(){return recruits.filter((id,i,a)=>Number.isInteger(id)&&id>=0&&id<CH.length&&id!==ch&&a.indexOf(id)===i)}
 function cleanSlots(){const own=ownedHeroes();crew.slots=crew.slots.filter((v,i,a)=>Number.isInteger(v)&&own.includes(v)&&a.indexOf(v)===i).slice(0,3);saveCrew()}
 cleanSlots();
 function crewRelicBonus(){return crew.relic==='vanguard'?1.12:1}
 function crewInit(){
  cleanSlots();allies=[];
- crew.slots.forEach((id,k)=>{const b=bondOf(id),C=CH[id],up=crewUpgradeData(id),lv=Math.min(100,1+(b.level-1)*2),hp=300+lv*4+up.vitality*90;
-  allies.push({id,pl:{id,name:C.n,hero:id,lv:lv+up.power*12,pers:'friendly'},hero:id,x:Math.max(30,Math.min(W-30,p.x+(k-1)*110)),y:G,face:1,hp,max:hp,cd:Math.max(10,Math.round((32+k*9)*(1-up.haste*.055))),down:0,say:260+k*120,flash:0,tr:null,k});
+ crew.slots.forEach((id,k)=>{const b=bondOf(id),C=CH[id],up=crewUpgradeData(id),lv=Math.min(100,1+(b.level-1)*2),pairLv=pairBondOf(ch,id).level,hp=300+lv*4+up.vitality*90+pairLv*18;
+  allies.push({id,pl:{id,name:C.n,hero:id,lv:lv+up.power*12+pairLv*4,pers:'friendly'},hero:id,pairLv,x:Math.max(30,Math.min(W-30,p.x+(k-1)*110)),y:G,face:1,hp,max:hp,cd:Math.max(10,Math.round((32+k*9)*(1-up.haste*.055))),down:0,say:260+k*120,flash:0,tr:null,k});
  });
  if(typeof texts!=='undefined')allies.forEach(a=>texts.push({x:a.x,y:a.y-100,s:a.pl.name.slice(0,12)+' joins your crew!',l:80,z:14,col:'#9be79b'}));
 }
 const baseNewGame=newGame;
-newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crew.relic==='tideheart'&&p){p.maxhp=Math.round(p.maxhp*1.1);p.hp=p.maxhp}if(crew.relic==='compass'&&p)p.bb=(p.bb||1)*1.08;if(crewActive)crewInit();return r};
+newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crew.relic==='tideheart'&&p){p.maxhp=Math.round(p.maxhp*1.1);p.hp=p.maxhp}if(crew.relic==='compass'&&p)p.bb=(p.bb||1)*1.08;if(crewActive){crewInit();const pairLv=crew.slots.reduce((s,id)=>s+pairBondOf(ch,id).level,0);p.dm*=1+Math.min(.15,pairLv*.01)}return r};
 const baseMkAllies=mkAllies;
 mkAllies=function(){if(window.glbSoloRaid||rankMode){allies=[];return}if(crewActive&&!raidMode){crewInit();return}baseMkAllies()};
 const basePotStep=potStep;
@@ -2455,8 +2461,8 @@ const baseDrawAllies=drawAllies;
 drawAllies=function(){if(crewActive&&!raidMode){const old=raidMode;raidMode=true;try{baseDrawAllies()}finally{raidMode=old}}else baseDrawAllies();allies.forEach(a=>{if((a.swing||0)>0){const C=CH[a.hero],col=C.acc||'#fff';x.save();x.globalAlpha=Math.min(1,a.swing/8);x.strokeStyle=col;x.lineWidth=3+(a.comboHits%3);x.lineCap='round';x.beginPath();x.arc(a.x+a.face*18,a.y-42,20+(12-a.swing)*1.4,a.face>0?-1.25:Math.PI-1.25,a.face>0?1.25:Math.PI+1.25);x.stroke();if(a.comboHits>=3){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(a.x+a.face*23,a.y-42,29+(12-a.swing),a.face>0?-1:Math.PI-1,a.face>0?1:Math.PI+1);x.stroke()}x.restore()}})};
 const baseAllyStep=allyStep;
 allyStep=function(){const before=allies.map(a=>({cb:a.cb||0,sp:a.sp||0})),rates=[];allies.forEach(a=>{const C=CH[a.hero];rates.push([C,C.rate]);C.rate=Math.max(4,C.rate*(1-crewUpgradeData(a.hero).haste*.055))});baseAllyStep();rates.forEach(q=>q[0].rate=q[1]);allies.forEach((a,i)=>{const delta=Math.max(0,(a.cb||0)-before[i].cb);if(delta){const up=crewUpgradeData(a.hero);a.sp=Math.min(100,(a.sp||0)+delta*up.special*2);addBond(a.hero,delta);a.swing=12;a.comboHits=(a.comboHits||0)+delta;const C=CH[a.hero],target=en.filter(e=>e.hp>0&&e.em<=0).sort((u,v)=>Math.abs(u.x-a.x)-Math.abs(v.x-a.x))[0];if(target&&a.comboHits%3===0){for(let n=0;n<3;n++)fx.push({x:target.x+(n-1)*13,y:target.y-42,l:13,ty:'slash',col:n===1?'#fff':C.acc,a:(n-1)*.65});burst(target.x,target.y-35,C.acc,10,9);texts.push({x:a.x,y:a.y-112,s:'COMBO x'+a.comboHits,l:38,z:13,col:C.acc})}}if(a.swing>0)a.swing--;})};
-const baseCrewSpecial=(typeof allySpecial==='function')?allySpecial:function(a){};allySpecial=function(a){baseCrewSpecial(a);const C=CH[a.hero],col=C.acc||'#80deea';flash=Math.max(flash,5);flashC=col;shake=Math.max(shake,7);for(let n=0;n<3;n++)fx.push({x:a.x,y:a.y-38,l:24+n*3,ty:'ring',col:n===1?'#fff':col,big:2+n*1.25});for(let n=0;n<8;n++){const an=n/8*Math.PI*2;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*7,vy:Math.sin(an)*7,l:28,col})}};
-const baseCrewUlt=allyUlt;allyUlt=function(a){baseCrewUlt(a);const C=CH[a.hero],col=C.acc||'#d9a7ff';flash=Math.max(flash,12);flashC='#fff';shake=Math.max(shake,16);fx.push({x:a.x,y:a.y-38,l:28,ty:'ring',col,big:7});fx.push({x:a.x,y:a.y-38,l:24,ty:'ring',col:'#fff',big:4});for(let n=0;n<44;n++){const an=n/44*Math.PI*2,v=4+(n%5)*1.8;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*v,vy:Math.sin(an)*v,l:38,col:n%4===0?'#fff':col})}texts.push({x:a.x,y:a.y-126,s:(C.sp||'CREW ULTIMATE').toUpperCase(),l:70,z:22,col})};
+const baseCrewSpecial=(typeof allySpecial==='function')?allySpecial:function(a){};allySpecial=function(a){baseCrewSpecial(a);const C=CH[a.hero],col=C.acc||'#80deea',pairLv=pairBondOf(ch,a.hero).level;flash=Math.max(flash,5);flashC=col;shake=Math.max(shake,7);for(let n=0;n<3;n++)fx.push({x:a.x,y:a.y-38,l:24+n*3,ty:'ring',col:n===1?'#fff':col,big:2+n*1.25});for(let n=0;n<8;n++){const an=n/8*Math.PI*2;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*7,vy:Math.sin(an)*7,l:28,col})}if(pairLv>=3){texts.push({x:a.x,y:a.y-142,s:'HERO LINK · '+C.n.toUpperCase(),l:75,z:18,col});for(let n=0;n<2;n++)fx.push({x:p.x+(a.x-p.x)*n,y:p.y-38,l:30,ty:'ring',col:n?'#fff':col,big:3+n*2})}};
+const baseCrewUlt=allyUlt;allyUlt=function(a){baseCrewUlt(a);const C=CH[a.hero],col=C.acc||'#d9a7ff',pairLv=pairBondOf(ch,a.hero).level;flash=Math.max(flash,12);flashC='#fff';shake=Math.max(shake,16);fx.push({x:a.x,y:a.y-38,l:28,ty:'ring',col,big:7});fx.push({x:a.x,y:a.y-38,l:24,ty:'ring',col:'#fff',big:4});for(let n=0;n<44;n++){const an=n/44*Math.PI*2,v=4+(n%5)*1.8;parts.push({x:a.x,y:a.y-38,vx:Math.cos(an)*v,vy:Math.sin(an)*v,l:38,col:n%4===0?'#fff':col})}texts.push({x:a.x,y:a.y-126,s:(C.sp||'CREW ULTIMATE').toUpperCase(),l:70,z:22,col});if(pairLv>=5){const captain=CH[ch],cc=captain?.acc||'#ffd66b';en.forEach(e=>{if(e&&e.hp>0&&e.em<=0)dmgAlly(e,Math.max(1,(p.atk||p.dm||10)*.55),Math.sign(e.x-a.x)||1)});flashC=cc;shake=Math.max(shake,20);fx.push({x:p.x,y:p.y-38,l:36,ty:'ring',col:cc,big:10});fx.push({x:a.x,y:a.y-38,l:36,ty:'ring',col,big:8});texts.push({x:(p.x+a.x)/2,y:Math.min(p.y,a.y)-125,s:'DUO ULTIMATE!',l:100,z:26,col:'#fff'})}};
 const baseDmgAlly=dmgAlly;
 dmgAlly=function(e,d,dir){return baseDmgAlly(e,d*crewRelicBonus(),dir)};
 const baseIsI=isI;
@@ -2496,13 +2502,13 @@ function drawCrew(){
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#143b5b');g.addColorStop(1,'#080f20');x.fillStyle=g;x.fillRect(0,0,W,H);
  tx('CAPTAIN’S CREW',W/2,28,29,'#ffd23f');
  btn(W-164,10,145,32,'RECRUIT CREW',()=>{crewShop=true},'#a66a19',12);
- tx('Choose up to 3 owned heroes · companions fight beside you and gain bond levels',W/2,51,12,'#c5d8ea');
+ tx('Choose up to 3 owned heroes · every captain/companion pair has its own Hero Bond',W/2,51,12,'#c5d8ea');
  cleanSlots();
  for(let k=0;k<3;k++){
   const X=22+k*346,Y=66,id=crew.slots[k];
   rr(X,Y,330,82,12,'#10243f',crewSlot===k?'#ffd23f':'#ffffff44',crewSlot===k?3:2);
   tx('SLOT '+(k+1),X+14,Y+18,11,'#9be7ff','left');
-  if(id!==undefined&&CH[id]){fig(X+48,Y+57,{s:.48,f:1,col:CH[id].col,hat:HATS[id],mv:0});tx(CH[id].n,X+86,Y+38,13,'#fff','left');const b=bondOf(id);tx('Bond Lv '+b.level+' · '+b.xp+'/'+bondNeed(b.level),X+86,Y+59,10,'#9be79b','left')}
+  if(id!==undefined&&CH[id]){fig(X+48,Y+57,{s:.48,f:1,col:CH[id].col,hat:HATS[id],mv:0});tx(CH[id].n,X+86,Y+33,13,'#fff','left');const b=bondOf(id),pb=pairBondOf(ch,id);tx('Crew Lv '+b.level+' · Hero Bond '+pb.level+'/5',X+86,Y+51,10,'#9be79b','left');tx('Pair XP '+pb.xp+'/'+(pb.level<5?pairBondNeed(pb.level):'MAX'),X+86,Y+67,9,'#9bd9ff','left')}
   else tx('EMPTY',X+165,Y+49,15,'#9aa');
   btn(X+238,Y+46,78,25,'SELECT',()=>crewSlot=k,crewSlot===k?'#b8860b':'#455a8c',10);
  }
