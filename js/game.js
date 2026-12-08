@@ -2516,7 +2516,7 @@ draw=function(){
   x.fillStyle='#071426';x.fillRect(0,392,W,108);
   tx('CHOOSE GAME MODE',W/2,402,12,'#ffd23f');
   const modes=[['STORY','story','#247a45'],['BOUNTY HUNT','bounty','#087e8b'],['RAID CHALLENGE','raid','#8e44ad'],['EXPLORE ISLANDS','frontier','#087e8b'],['ENDLESS','endless','#455a8c'],['RANKED','rank','#b8860b'],['CHRISTMAS','xmas','#168bba'],['MY CREW','crew','#176b83'],['EMPEROR ERA','era','#9b4f78']];
-  modes.forEach((m,i)=>{const col=i%5,row=Math.floor(i/5),X=12+col*216,Y=410+row*42,need=MODE_LEVELS[m[1]]||1,lv=typeof glbPlayerLevel==='function'?glbPlayerLevel():1,locked=lv<need;btn(X,Y,204,36,m[0]+(locked?' · LV '+need:''),()=>{if(m[1]==='era'){if(locked)return;state='glbnewworld';eraOpen=true;eraTab=1;ctl.style.display='none';return}if(m[1]==='story'){glbStoryHeroPage=0;glbStoryHeroPicker=true}else modeStart(m[1])},locked?'#45505e':m[2],12)});if(glbStoryHeroPicker)glbDrawStoryHeroPicker();
+  modes.forEach((m,i)=>{const col=i%5,row=Math.floor(i/5),X=12+col*216,Y=410+row*42,need=MODE_LEVELS[m[1]]||1,lv=typeof glbPlayerLevel==='function'?glbPlayerLevel():1,locked=lv<need;btn(X,Y,204,36,m[0]+(locked?' · LV '+need:''),()=>{if(m[1]==='era'){if(locked)return;if(typeof window.glbOpenEmperorEra==='function')window.glbOpenEmperorEra();return}if(m[1]==='story'){glbStoryHeroPage=0;glbStoryHeroPicker=true}else modeStart(m[1])},locked?'#45505e':m[2],12)});if(glbStoryHeroPicker)glbDrawStoryHeroPicker();
  }
 };
 const baseCashOut=cashOut;
@@ -2692,6 +2692,7 @@ cashOut=function(){if(inBattle){inBattle=false;activeIsland=-1}baseCashOut()};
 
 /* EMPEROR'S ERA 2.3 — all progress stays in this single HTML/local save */
 let eraOpen=false,eraTab=0,eraCombo=0,eraComboTimer=0,eraFinisher=0,eraFinisherName='',eraTowerBest=Number(localStorage.getItem('glb_era_tower_best')||0);
+window.glbOpenEmperorEra=function(){eraOpen=true;eraTab=1;state='glbnewworld';ctl.style.display='none'};
 const ERA_KEY='glb_emperors_era_v1';
 let era=load(ERA_KEY,{emperorClear:[],towerBest:0,conquests:[],achievements:[],bonds:{},events:{},skill:{},bossCount:0});
 era.emperorClear=Array.isArray(era.emperorClear)?era.emperorClear:[];
