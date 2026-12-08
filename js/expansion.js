@@ -37,7 +37,7 @@ function crewInit(){
  if(typeof texts!=='undefined')allies.forEach(a=>texts.push({x:a.x,y:a.y-100,s:a.pl.name.slice(0,12)+' joins your crew!',l:80,z:14,col:'#9be79b'}));
 }
 const baseNewGame=newGame;
-newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crewActive)crewInit();return r};
+newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crew.relic==='tideheart'&&p){p.maxhp=Math.round(p.maxhp*1.1);p.hp=p.maxhp}if(crew.relic==='compass'&&p)p.bb=(p.bb||1)*1.08;if(crewActive)crewInit();return r};
 const baseMkAllies=mkAllies;
 mkAllies=function(){crewInit()};
 const basePotStep=potStep;
