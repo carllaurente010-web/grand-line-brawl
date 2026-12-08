@@ -2418,7 +2418,7 @@ const FRONTIER_BOSSES=[
 ];
 const FRONTIER_COLORS=[['#008c95','#006064','#58e6d2'],['#607dca','#3949ab','#9db5ff'],['#673ab7','#311b92','#d9a7ff']];
 let crew=loadCrew(), bonds=loadBonds(), frontier=loadFrontier();
-let crewActive=false, frontierIndex=-1, frontierBoss=0, challengeKind='', challengeRewarded=false;
+var crewActive=false, frontierIndex=-1, frontierBoss=0, challengeKind='', challengeRewarded=false;
 function loadCrew(){let q;try{q=JSON.parse(localStorage.getItem(CREW_KEY)||'null')}catch(e){}if(!q||typeof q!=='object')q={slots:[],relic:'none'};q.slots=Array.isArray(q.slots)?q.slots.slice(0,3):[];q.relic=q.relic||'none';return q}
 function saveCrew(){try{localStorage.setItem(CREW_KEY,JSON.stringify(crew))}catch(e){}}
 function loadBonds(){try{return JSON.parse(localStorage.getItem(BOND_KEY)||'{}')||{}}catch(e){return{}}}
