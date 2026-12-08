@@ -794,6 +794,7 @@ function drawPet(){const P=pet;if(!P||p.ult>0)return;const k=Math.sin(t*.4);
  if(p.rev>0){x.strokeStyle='#88ff88';x.lineWidth=5;x.lineCap='round';x.beginPath();x.arc(P.x,P.y-20,34,-Math.PI/2,-Math.PI/2+p.rev/90*Math.PI*2);x.stroke();tx('REVIVING',P.x,P.y-82,12,'#88ff88')}}
 const HATS=['straw','fire','ice','bolt','cow','star','helm','mask','witch','tide','goggles','halo','horns','arrow','crown','spike'];
 const EMO=['🏴‍☠️','🔥','❄️','⚡','🎯','🌌','🛡️','🥷','🧪','🌊','🗡️','⏳','☄️','🏹','🪐','🐲'];
+HATS.push('abyss','rift','tide');EMO.push('🌑','🌀','🌊');
 const ULTN=['METEOR RUSH','PHOENIX DIVE','GLACIER STORM','HEAVEN SPLITTER','HIGH NOON','BIG BANG','FORTRESS FALL','SHADOW SEVER','PLAGUE BLOOM','TSUNAMI','BLADE TEMPEST','CHRONO LOCK','STAR FALL','ARROW STORM','EVENT HORIZON','DRAGON ASCENT'];
 ULTN.push('ABYSSAL CATACLYSM','RIFT FRACTURE','TIDAL APOCALYPSE');
 const HM={grunt:'navy',sword:'bandana',gunner:'hood',brute:'hood',bomber:'bandana',ninja:'bandana',shield:'navy',golem:'hood',wraith:'hood',boss:'cap'};
