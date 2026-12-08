@@ -59,7 +59,7 @@ function drawHub(){
  x.fillStyle='#050d1b';x.fillRect(0,0,W,H);
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#14345a');bg.addColorStop(.55,'#10172f');bg.addColorStop(1,'#080b18');x.fillStyle=bg;x.fillRect(0,0,W,H);
  txSafe('THE NEW WORLD',W/2,35,34,'#ffd56a');txSafe('Six frontiers · evolving bosses · hero mastery · secret endgame',W/2,59,13,'#b9d9f5');
- txSafe('REPUTATION  '+prog.rep.toLocaleString(),120,91,12,'#9be7ff','left');txSafe('CAPTAIN LEVEL  '+currentLevel(),W-120,91,12,'#ffd56a','right');
+ txSafe('REPUTATION  '+prog.rep.toLocaleString(),120,91,12,'#9be7ff','left');txSafe('HERO MASTERY  Lv '+heroMastery(ch).level+'/50',W/2,91,12,'#e6c9ff');txSafe('CAPTAIN LEVEL  '+currentLevel(),W-120,91,12,'#ffd56a','right');
  const start=page*3,shown=ISLANDS.slice(start,start+3);
  shown.forEach((q,k)=>{const i=start+k,X=28+k*356,Y=110,open=i<=prog.unlocked||(i===5&&prog.secret);
   card(X,Y,330,270,open?'#102641':'#111827',open?q.color:'#45505e');
@@ -100,6 +100,8 @@ function drawWeather(){
  }
  x.restore();
 }
+const baseDmg=dmg;
+dmg=function(e,value,dir,slow,opts){const m=heroMastery(ch),before=e&&e.hp,boost=1+Math.min(.12,(m.level-1)*.0025);const out=baseDmg(e,value*boost,dir,slow,opts);if(e&&before>0&&e.hp<before&&m.level<50){m.xp+=.15;while(m.level<50&&m.xp>=m.level*100){m.xp-=m.level*100;m.level++;if(typeof toasts!=='undefined')toasts.push({n:'HERO MASTERY UP',d:(CH[ch]?.n||'Hero')+' reached Mastery '+m.level,l:220,ic:'✦'})}save()}return out};
 const baseSpawn=spawn;
 spawn=function(fty){
  baseSpawn(fty);
