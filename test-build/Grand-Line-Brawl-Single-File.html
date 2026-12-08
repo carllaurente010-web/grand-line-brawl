@@ -975,7 +975,7 @@ const ASTRAL_WRAITH=CH.length;
 CH.push({n:'Astral Wraith',tag:'Star-forged blade dancer',desc:'A twin-comet duelist who folds starlight into crescent blades. Special: EVENT HORIZON.',col:'#34205f',acc:'#6fffe9',type:'slash',dmg:27,rate:15,sp:'EVENT HORIZON',spk:['nova','gravity','shadow'],fin:'slash',price:2650,hat:'star',e:'🌌',ult:'EVENT HORIZON',spd:1.08,crit:.12,pd:82,mel:1});
 EMO.push('🌌');ULTN.push('EVENT HORIZON');HATS.push('star');
 /* Hero economy v2: every paid hero has a clear price tier and permanent combat passive. */
-(function configureHeroEconomy(){
+function configureHeroEconomy(){
  const paid=CH.map((C,i)=>({C,i})).filter(v=>v.i>=2&&!v.C.lk);
  const maxRank=Math.max(1,paid.length-1);
  paid.forEach(({C},rank)=>{
@@ -998,7 +998,9 @@ EMO.push('🌌');ULTN.push('EVENT HORIZON');HATS.push('star');
   C.hg=(C.hg||1)*(1+bonuses.haki);
   C.bbm=(C.bbm||0)+bonuses.berry;
  });
-})();
+}
+window.configureHeroEconomy=configureHeroEconomy;
+configureHeroEconomy();;
 function heroBuffLabel(C){
  const t=C.shopTier;
  if(!Number.isInteger(t))return 'Story unlock · no purchase passive';
