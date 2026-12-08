@@ -287,6 +287,12 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);c.style.width=W*s+'px';c.style.height=H*s+'px';applyRes()}
 addEventListener('resize',fit,{passive:true});addEventListener('orientationchange',fit,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',fit,{passive:true});fit();
 const keys={};
+// Mobile hero selector navigation: swipe anywhere across the roster to change pages.
+let heroSwipeStart=null,heroSwipeUsed=false;
+c.style.touchAction='pan-y';
+c.addEventListener('pointerdown',e=>{if(state!=='select'||e.pointerType==='mouse')return;heroSwipeStart={x:e.clientX,y:e.clientY};heroSwipeUsed=false},{passive:true});
+c.addEventListener('pointerup',e=>{if(state!=='select'||!heroSwipeStart)return;const dx=e.clientX-heroSwipeStart.x,dy=e.clientY-heroSwipeStart.y;heroSwipeStart=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){const total=Math.max(1,Math.ceil(CH.filter((h,i)=>!selOwn||heroOwned(i)).length/6));selPage=(selPage+(dx<0?1:total-1))%total;heroSwipeUsed=true;e.preventDefault()}},{passive:false});
+c.addEventListener('pointercancel',()=>{heroSwipeStart=null},{passive:true});
 function clearKeys(){Object.keys(keys).forEach(k=>keys[k]=false);document.querySelectorAll('.b').forEach(b=>b.classList.remove('on'))}
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=true;if(k==='p'||k==='escape')togglePause();if(k==='m'){MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')}if(k>='1'&&k<='5'){BATTLE_SPEED=+k;try{localStorage.setItem('glb_battle_speed',String(BATTLE_SPEED))}catch(e){}toasts.push({n:BATTLE_SPEED+'X BATTLE SPEED',d:'Battle speed set to '+BATTLE_SPEED+'x',l:120,ic:'⚡'})}if(k==='q'&&state==='play'&&!paused)nextPot();if(k==='r'&&state==='play'&&!paused)keys['h']=true;if(k==='enter'&&state!=='play')kbEnter();if([' ','arrowup','arrowdown'].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=false;if(k==='r')keys['h']=false});
@@ -2142,7 +2148,7 @@ function drawChristmasLobby(){x.fillStyle='#071a32';x.fillRect(0,0,W,H);const g=
    }
   });
   btn(130+OX-100,425,250,56,'PET: '+PN[petSel],nextPet,'#455a8c',18);tx(PD[petSel],255+OX-100,493,11,'#dfe9f5');
-  btn(W/2-110,425,220,56,'START',()=>{if(heroOwned(ch))newGame(ch)},heroOwned(ch)?'#2e9e4f':'#555',26);btn(278,425,145,56,'🎯 BOUNTY HUNT · W57',()=>{if(heroOwned(ch))newGame(ch,'bounty')},heroOwned(ch)?'#087e8b':'#555',14);btn(670,425,60,56,'◀',()=>{selPage=(selPage+pages-1)%pages},'#37474f',24);btn(740,425,60,56,'▶',()=>{selPage=(selPage+1)%pages},'#37474f',24);tx((selPage+1)+'/'+pages,735,418,12,'#dfe9f5','center',false);
+  btn(W/2-110,425,220,56,'START',()=>{if(heroOwned(ch))newGame(ch)},heroOwned(ch)?'#2e9e4f':'#555',26);btn(278,425,145,56,'🎯 BOUNTY HUNT · W57',()=>{if(heroOwned(ch))newGame(ch,'bounty')},heroOwned(ch)?'#087e8b':'#555',14);const navY=Math.max(390,Math.min(H-68,425));btn(670,navY,60,56,'◀ PREV',()=>{selPage=(selPage+pages-1)%pages},'#37474f',14);btn(740,navY,60,56,'NEXT ▶',()=>{selPage=(selPage+1)%pages},'#37474f',14);tx('PAGE '+(selPage+1)+' / '+pages+' · SWIPE TO BROWSE',735,navY-9,12,'#dfe9f5','center',false);
   btn(810,425,120,56,selOwn?'OWNED: ON':'OWNED: OFF',()=>{selOwn=!selOwn;selPage=0},selOwn?'#2e9e4f':'#455a64',12);btn(940,425,120,56,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='heroes'},'#f9a825',16)}
  else if(state==='xmas'){drawChristmasLobby()}else if(state==='xmasshop'){drawChristmasShop()}else if(state==='contracts'){drawContracts()}else if(state==='mastery'){drawMastery()}else if(state==='profile'){drawCaptainProfile()}else if(state==='rank'){drawRank()}
  else if(state==='rankresult'){drawRankResult()}
