@@ -65,44 +65,74 @@ canvas{display:block;touch-action:none}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Optional account login + owner-only cloud saves. Supabase credentials are supplied by a same-origin Vercel config endpoint. */
-let glbAuthClient=null,glbAuthUser=null,glbSyncTimer=0,glbSyncBusy=false,glbAccountReady=false,glbSyncApproved=false;
+/* Optional account login + isolated per-account local profiles and owner-only cloud saves. */
+let glbAuthClient=null,glbAuthUser=null,glbSyncTimer=0,glbSyncBusy=false,glbAccountReady=false,glbSyncApproved=false,glbProfileSwitchBusy=false;
 const glbAccountPanel=()=>document.getElementById('accountPanel');
 function glbAccountStatus(msg){const n=document.getElementById('accountStatus');if(n)n.textContent=msg}
 function glbAccountOpen(){const n=glbAccountPanel();if(n)n.style.display='flex';glbRefreshAccount()}
 function glbAccountClose(){const n=glbAccountPanel();if(n)n.style.display='none'}
-function glbLocalSaveSnapshot(){const storage={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_')&&k!=='glb_backup')storage[k]=localStorage.getItem(k)}}catch(e){}return {version:1,updatedAt:new Date().toISOString(),storage}}
+function glbIsGameSaveKey(k){return typeof k==='string'&&k.startsWith('glb_')&&k!=='glb_backup'&&k!=='glb_active_profile'&&!k.startsWith('glb_profile_data_')}
+function glbLocalSaveSnapshot(){const storage={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))storage[k]=localStorage.getItem(k)}}catch(e){}return {version:1,updatedAt:new Date().toISOString(),storage}}
+function glbApplyLocalSnapshot(snapshot){const st=snapshot&&snapshot.storage&&typeof snapshot.storage==='object'?snapshot.storage:{};Object.keys(st).forEach(k=>{if(glbIsGameSaveKey(k))localStorage.setItem(k,String(st[k]))});}
+function glbSwitchProfile(nextProfile){
+ if(!nextProfile||glbProfileSwitchBusy)return false;
+ const current=localStorage.getItem('glb_active_profile')||'guest';
+ if(current===nextProfile)return true;
+ glbProfileSwitchBusy=true;
+ try{
+  const currentSnapshot=glbLocalSaveSnapshot();
+  localStorage.setItem('glb_profile_data_'+current,JSON.stringify(currentSnapshot));
+  const remove=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))remove.push(k)}
+  remove.forEach(k=>localStorage.removeItem(k));
+  let nextSnapshot=null;try{nextSnapshot=JSON.parse(localStorage.getItem('glb_profile_data_'+nextProfile)||'null')}catch(e){}
+  if(nextSnapshot)glbApplyLocalSnapshot(nextSnapshot);
+  localStorage.setItem('glb_active_profile',nextProfile);
+  if(typeof saveGameBackup==='function')saveGameBackup();
+  glbSyncApproved=false;
+  return true;
+ }catch(e){glbAccountStatus('Could not switch save profile: '+(e.message||'storage error'));return false}
+ finally{glbProfileSwitchBusy=false}
+}
+function glbHandleAuthSession(session){
+ const nextUser=session?.user||null;
+ const nextProfile=nextUser?'user_'+nextUser.id:'guest';
+ if(!glbSwitchProfile(nextProfile))return;
+ glbAuthUser=nextUser;
+ glbRefreshAccount();
+ if(glbAuthUser)glbAccountStatus('Signed in as '+glbAuthUser.email+'. This account has its own save. Upload or restore to sync cloud progress.');
+ else glbAccountStatus('Logged out. Guest progress loaded. Your account save stays separate.');
+}
 async function glbUploadCloudSave(){
  if(!glbAuthClient||!glbAuthUser||glbSyncBusy)return false;
- glbSyncApproved=true;glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('Cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
+ glbSyncApproved=true;glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('This account cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
 }
 async function glbRestoreCloudSave(){
  if(!glbAuthClient||!glbAuthUser)return;
- glbAccountStatus('Loading cloud save…');try{
+ glbAccountStatus('Loading this account cloud save…');try{
   const {data,error}=await glbAuthClient.from('player_saves').select('save_data,updated_at').eq('user_id',glbAuthUser.id).maybeSingle();
-  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found. Tap UPLOAD THIS DEVICE to create your first cloud save.');return}
-  if(!confirm('Restore the cloud save on this device? This replaces the current local game progress.'))return;
-  glbSyncApproved=true;const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(k.startsWith('glb_')&&k!=='glb_backup')localStorage.setItem(k,String(st[k]))});
+  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found for this account. Upload this account first.');return}
+  if(!confirm('Restore this account cloud save? This replaces only the currently signed-in account progress on this device.'))return;
+  const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(glbIsGameSaveKey(k))localStorage.setItem(k,String(st[k]))});
   if(typeof saveGameBackup==='function')saveGameBackup();
-  glbAccountStatus('Cloud save restored. Reloading…');setTimeout(()=>location.reload(),500);
+  glbSyncApproved=true;glbAccountStatus('This account cloud save restored. Reloading…');setTimeout(()=>location.reload(),500);
  }catch(e){glbAccountStatus('Restore failed: '+(e.message||'Check database setup'))}
 }
 function glbRefreshAccount(){
  const signOut=document.getElementById('accountSignOut'),cloud=document.getElementById('cloudActions'),signIn=document.getElementById('accountSignIn'),signUp=document.getElementById('accountSignUp');
  if(signOut)signOut.style.display=glbAuthUser?'inline-block':'none';if(cloud)cloud.style.display=glbAuthUser?'block':'none';
  if(signIn)signIn.style.display=glbAuthUser?'none':'inline-block';if(signUp)signUp.style.display=glbAuthUser?'none':'inline-block';
- if(glbAuthUser)glbAccountStatus('Signed in as '+glbAuthUser.email+' · cloud saves enabled');
 }
 async function glbInitAccount(){
  try{
   const cfgRes=await fetch('/api/account-config',{cache:'no-store'});if(!cfgRes.ok)throw new Error('Account service is not configured yet');
   const cfg=await cfgRes.json();if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)throw new Error('Missing Supabase settings');
   glbAuthClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-  const {data}=await glbAuthClient.auth.getSession();glbAuthUser=data.session?.user||null;
-  glbAuthClient.auth.onAuthStateChange((_event,session)=>{glbAuthUser=session?.user||null;glbSyncApproved=false;glbRefreshAccount()});
-  glbAccountReady=true;glbRefreshAccount();glbAccountStatus(glbAuthUser?'Signed in as '+glbAuthUser.email:'Ready. Create an account or log in.');
+  const {data}=await glbAuthClient.auth.getSession();
+  glbHandleAuthSession(data.session);
+  glbAuthClient.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>glbHandleAuthSession(session),0)});
+  glbAccountReady=true;
   if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&glbSyncApproved&&!document.hidden)glbUploadCloudSave()},20000);
- }catch(e){glbAccountStatus('Account setup needed: add Supabase URL and anon key in Vercel, then run the database SQL. Offline mode still works.')}
+ }catch(e){glbAccountStatus('Account setup needed: check Supabase URL, publishable key and database SQL. Offline mode still works.')}
 }
 async function glbAccountAction(kind){
  const email=(document.getElementById('accountEmail').value||'').trim(),password=document.getElementById('accountPassword').value||'';
@@ -115,15 +145,14 @@ async function glbAccountAction(kind){
   else {result=await glbAuthClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});}
   if(result.error)throw result.error;
   if(kind==='reset'){glbAccountStatus('Password reset email sent if that address has an account.');return}
-  glbAuthUser=result.data?.user||null;glbRefreshAccount();
   if(kind==='signup'&&!result.data?.session){glbAccountStatus('Check your email to confirm your account, then log in.');return}
-  if(glbAuthUser){glbAccountStatus('Logged in. Choose whether to upload this device or restore your cloud save.');}
+  if(result.data?.session)glbHandleAuthSession(result.data.session);
  }catch(e){glbAccountStatus(e.message||'Account action failed')}
 }
 document.getElementById('accountSignIn').addEventListener('click',()=>glbAccountAction('signin'));
 document.getElementById('accountSignUp').addEventListener('click',()=>glbAccountAction('signup'));
 document.getElementById('accountReset').addEventListener('click',()=>glbAccountAction('reset'));
-document.getElementById('accountSignOut').addEventListener('click',async()=>{if(glbAuthClient){await glbAuthClient.auth.signOut();glbAuthUser=null;glbRefreshAccount();glbAccountStatus('Logged out. Your local save remains on this device.')}});
+document.getElementById('accountSignOut').addEventListener('click',async()=>{if(glbAuthClient){const {error}=await glbAuthClient.auth.signOut();if(error)glbAccountStatus(error.message)}});
 document.getElementById('accountUpload').addEventListener('click',glbUploadCloudSave);
 document.getElementById('accountRestore').addEventListener('click',glbRestoreCloudSave);
 document.getElementById('accountClose').addEventListener('click',glbAccountClose);
@@ -133,8 +162,8 @@ glbInitAccount();
 function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v5','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v5')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
 (function(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){const m={};try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})}catch(e2){}}})();
 function jpar(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
-function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_backup')||'{}');for(const k in b){if(k.startsWith('glb_')&&k!=='glb_backup'&&localStorage.getItem(k)===null)localStorage.setItem(k,String(b[k]))}}catch(e){}}
-function saveGameBackup(){try{const b={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_')&&k!=='glb_backup')b[k]=localStorage.getItem(k)}localStorage.setItem('glb_backup',JSON.stringify(b))}catch(e){}}
+function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_backup')||'{}');for(const k in b){if(glbIsGameSaveKey(k)&&localStorage.getItem(k)===null)localStorage.setItem(k,String(b[k]))}}catch(e){}}
+function saveGameBackup(){try{const b={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))b[k]=localStorage.getItem(k)}localStorage.setItem('glb_backup',JSON.stringify(b))}catch(e){}}
 restoreGameBackup();
 const c=document.getElementById('c'),x=c.getContext('2d'),ctl=document.getElementById('ctl');
 /* Guard Canvas arc calls: invalid or negative radii are ignored instead of crashing the render loop. */
