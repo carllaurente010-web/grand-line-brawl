@@ -28,14 +28,14 @@ canvas{display:block;touch-action:none}
 </style></head><body>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Rotate your phone to landscape</div><div style="font-size:14px;font-weight:normal;opacity:.7">The game pauses until you rotate</div></div>
 <div id="wrap"><canvas id="c" width="1100" height="500"></canvas></div>
-<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Fixed Canvas 2D arc rendering errors</li><li>Social screen simplified to Shop only</li><li>Removed Global Chat, NPC social feeds, clans, wars, raids, friends and DMs</li><li>Shop features remain available including Gacha, Heroes, Pets and Daily Quests</li><li>Battle Auto Play is still available</li><li>3X battle speed, 20 new islands, 20 bosses up to wave 180 and 20 wave events</li><li>Mobile performance improvements and existing offline saves preserved</li></ul><p>Tip: tap the speed button during battle to cycle 1X, 2X and 3X</p><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
+<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Fixed Canvas 2D arc rendering errors</li><li>Social screen simplified to Shop only</li><li>Removed Global Chat, NPC social feeds, clans, wars, raids, friends and DMs</li><li>Shop features remain available including Gacha, Heroes, Pets and Daily Quests</li><li>Battle Auto Play is still available</li><li>3X battle speed, 20 new islands, 20 bosses up to wave 180 and 20 wave events</li><li>NEW HERO: Astral Wraith with a custom twin-comet combat animation and Event Horizon ultimate VFX</li><li>Mobile performance improvements and existing offline saves preserved</li></ul><p>Tip: tap the speed button during battle to cycle 1X, 2X and 3X</p><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
 <div id="ctl">
 <div class="b" id="l" data-k="a">◀</div><div class="b" id="r" data-k="d">▶</div>
 <div class="b" id="j" data-k="w">JUMP</div><div class="b" id="d" data-k="l">DASH</div>
 <div class="b" id="g" data-k="g">GUARD</div><div class="b" id="v" data-k="e">REVIVE</div><div class="b" id="u" data-k="u">COMBO!</div><div class="b" id="pt" data-k="h">🧪<br>x2</div><div class="b" id="pn" data-k="n">⇄</div><div class="b" id="a" data-k="j">ATTACK</div><div class="b" id="s" data-k="k">SPECIAL</div>
 </div>
 <div id="cbox"><input id="ci" maxlength="80" placeholder="Say something… (ask about heroes, bosses, waves, relics)" autocomplete="off"><button id="cb">Send</button></div>
-<script>function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v3','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v3')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
+<script>function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v4','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v4')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
 (function(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){const m={};try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})}catch(e2){}}})();
 function jpar(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_backup')||'{}');for(const k in b){if(k.startsWith('glb_')&&k!=='glb_backup'&&localStorage.getItem(k)===null)localStorage.setItem(k,String(b[k]))}}catch(e){}}
@@ -644,6 +644,11 @@ const HROWS=[
 {const PR={2:150,3:200,4:250,6:300,7:350,8:300,9:280,10:400,11:450,12:500,13:400};for(const k in PR)CH[k].price=PR[k];
  HROWS.forEach(r=>{const [n,tag,type,dmg,rate,spk,fin,sh,ex,col,acc,e,hat,sp,ult,price]=r,C=Object.assign({n,tag,col,acc,type,dmg,rate,sp,spk,fin,price,e,hat,ult},ex||{});if(type==='proj')C.sh=Object.assign({v:14},sh||{});C.desc=heroDesc(C);CH.push(C);EMO.push(e);ULTN.push(ult);HATS.push(hat)})}
 CH.slice(-10).forEach((C,i)=>{C.gptMove=i;C.gpt=1});
+/* Original playable hero: custom silhouette, attack choreography and ultimate VFX */
+const ASTRAL_WRAITH=CH.length;
+CH.push({n:'Astral Wraith',tag:'Star-forged blade dancer',desc:'A twin-comet duelist who folds starlight into crescent blades. Special: EVENT HORIZON.',col:'#34205f',acc:'#6fffe9',type:'slash',dmg:27,rate:15,sp:'EVENT HORIZON',spk:['nova','gravity','shadow'],fin:'slash',price:2650,hat:'star',e:'🌌',ult:'EVENT HORIZON',spd:1.08,crit:.12,pd:82,mel:1});
+EMO.push('🌌');ULTN.push('EVENT HORIZON');HATS.push('star');
+
 const PET2=[
 ['Moss Turtle','🐢','#66bb6a','g','m',7,50,'','guard',900,100],['Shell Crab','🦀','#ef5350','g','m',9,42,'','knock',480,110],['Spark Mouse','🐭','#ffee58','g','s',6,40,'x','bolt',420,120],['Reef Fish','🐠','#29b6f6','h','s',5,45,'s','heal',420,130],['Night Owl','🦉','#7e57c2','f','s',6,55,'h','haki',480,140],
 ['Honey Bee','🐝','#fdd835','f','m',5,30,'','berry',600,150],['Lantern Frog','🐸','#9ccc65','g','s',6,48,'p','luck',1500,160],['Frost Penguin','🐧','#4fc3f7','g','m',8,45,'','frost',540,170],['Ember Fox','🦊','#ff7043','g','m',9,38,'','burn',600,180],['Thunder Eel','🐍','#ffd600','h','s',7,44,'x','bolt',420,190],
@@ -1453,7 +1458,24 @@ function drawPlayer(){const C=CH[ch];if(p.guardT>0){x.strokeStyle=p.guardT<=10?'
  if(p.gat>0)for(let i=0;i<7;i++){const a=Math.random()*6.28,l=60+Math.random()*170;x.strokeStyle='#ffd7a8';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(p.x,p.y-38);x.lineTo(p.x+Math.cos(a)*l,p.y-38+Math.sin(a)*l*.5);x.stroke()}
  if(p.haki>=100){x.strokeStyle=(ch===0?'rgba(255,23,68,':'rgba(255,210,63,')+(.4+.3*Math.sin(t*.2))+')';x.lineWidth=4;x.beginPath();x.ellipse(p.x,p.y-38,26,50,0,0,7);x.stroke()}
  if(p.dash>0){for(let i=1;i<=3;i++){x.globalAlpha=.28/i;fig(p.x-p.face*i*16,p.y,{s:1,f:p.face,col:C.col,hat:HATS[ch],mv:1})}x.globalAlpha=1}
- if(ch===0){drawLuffy();drawBajrang()}else fig(p.x,p.y,{s:1,f:p.face,col:C.col,col2:'#0004',hat:HATS[ch],mv:(keys['a']||keys['d']||keys['arrowleft']||keys['arrowright'])&&p.y>=G,scar:false})}
+
+ if(ch===ASTRAL_WRAITH){
+  const moving=(keys['a']||keys['d']||keys['arrowleft']||keys['arrowright'])&&p.y>=G;
+  const bob=Math.sin(t*.09)*3,spin=t*.045,charge=p.atk>0?Math.sin((15-p.atk)/15*Math.PI):0;
+  x.save();x.translate(p.x,p.y-37+bob);
+  drawGlow(0,0,38,'#34205f',.24+.12*Math.sin(t*.08));
+  x.globalAlpha=.85;x.strokeStyle='#6fffe9';x.lineWidth=2.5;x.beginPath();x.ellipse(0,0,24,39,Math.sin(t*.025)*.18,0,Math.PI*2);x.stroke();x.globalAlpha=1;
+  x.fillStyle='#17152e';x.fillRect(-10,-4,8,20);x.fillRect(3,-4,8,20);
+  x.fillStyle='#34205f';x.beginPath();x.moveTo(-12,-31);x.lineTo(12,-31);x.lineTo(15,7);x.lineTo(0,19);x.lineTo(-15,7);x.closePath();x.fill();
+  x.fillStyle='#6fffe9';x.fillRect(-8,-27,16,3);x.fillStyle='#d8fff9';x.beginPath();x.arc(0,-43,10,0,Math.PI*2);x.fill();
+  x.fillStyle='#34205f';x.beginPath();x.moveTo(-9,-49);x.lineTo(-17,-66);x.lineTo(-3,-57);x.lineTo(0,-69);x.lineTo(5,-56);x.lineTo(17,-65);x.lineTo(9,-47);x.closePath();x.fill();
+  x.fillStyle='#6fffe9';x.beginPath();x.moveTo(-10,-24);x.lineTo(-29,8+Math.sin(t*.12)*5);x.lineTo(-3,-9);x.fill();x.beginPath();x.moveTo(10,-24);x.lineTo(29,8-Math.sin(t*.12)*5);x.lineTo(3,-9);x.fill();
+  for(let k=0;k<2;k++){const a=spin+k*Math.PI,ox=Math.cos(a)*29,oy=-18+Math.sin(a)*13;x.save();x.translate(ox,oy);x.rotate(a*.6);x.shadowColor='#6fffe9';x.shadowBlur=14;x.fillStyle='#eaffff';x.beginPath();x.moveTo(0,-19);x.lineTo(5,0);x.lineTo(0,19);x.lineTo(-5,0);x.closePath();x.fill();x.restore()}
+  if(p.atk>0){x.save();x.rotate((p.face||1)*(-.9+charge*1.8));x.globalAlpha=.35+charge*.6;x.strokeStyle='#6fffe9';x.lineWidth=12;x.beginPath();x.arc(17,-4,56,-1.25,1.1);x.stroke();x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(17,-4,62,-1.25,1.1);x.stroke();x.restore();for(let n=0;n<5;n++){const a=spin+n*1.256;x.fillStyle=n%2?'#b980ff':'#6fffe9';x.beginPath();x.arc(Math.cos(a)*48,Math.sin(a)*28,3+charge*3,0,7);x.fill()}}
+  if(p.ult>0){const u=1-p.ult/130;x.globalAlpha=.7;x.strokeStyle='#b980ff';x.lineWidth=4;x.beginPath();x.arc(0,0,52+u*95,-t*.12,t*.12+Math.PI*2);x.stroke();x.strokeStyle='#6fffe9';x.lineWidth=2;for(let k=0;k<8;k++){const a=k*Math.PI/4+t*.025;x.beginPath();x.moveTo(Math.cos(a)*35,Math.sin(a)*35);x.lineTo(Math.cos(a)*(100+u*55),Math.sin(a)*(100+u*55));x.stroke()}x.globalAlpha=1;drawGlow(0,0,75+u*35,'#6fffe9',.32)}
+  if(moving){x.globalAlpha=.2;for(let k=1;k<=3;k++){x.fillStyle='#6fffe9';x.beginPath();x.ellipse(-p.face*k*12,5,10,24,0,0,7);x.fill()}x.globalAlpha=1}
+  x.restore();
+ }else if(ch===0){drawLuffy();drawBajrang()}else fig(p.x,p.y,{s:1,f:p.face,col:C.col,col2:'#0004',hat:HATS[ch],mv:(keys['a']||keys['d']||keys['arrowleft']||keys['arrowright'])&&p.y>=G,scar:false})}
 
 /* ===== GRAPHICS: glow sprites, weather, rays, vignette, trails ===== */
 const GLC={};let VIGC=null,RAYC=null,TR=[];
