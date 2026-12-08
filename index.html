@@ -42,6 +42,8 @@ function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_ba
 function saveGameBackup(){try{const b={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_')&&k!=='glb_backup')b[k]=localStorage.getItem(k)}localStorage.setItem('glb_backup',JSON.stringify(b))}catch(e){}}
 restoreGameBackup();
 const c=document.getElementById('c'),x=c.getContext('2d'),ctl=document.getElementById('ctl');
+/* Guard Canvas arc calls: invalid or negative radii are ignored instead of crashing the render loop. */
+(function(){const nativeArc=CanvasRenderingContext2D.prototype.arc;CanvasRenderingContext2D.prototype.arc=function(a,b,r,start,end,ccw){if(![a,b,r,start,end].every(Number.isFinite)||r<0)return this;return nativeArc.call(this,a,b,r,start,end,ccw)}})();
 const W=1100,H=500,G=420,OX=(1100-900)/2;
 const QS=[{n:'ECO',res:.75,glow:0,weather:0,vig:0,rays:0,trail:0,shim:0,st:0},{n:'LOW',res:.9,glow:0,weather:0,vig:0,rays:0,trail:0,shim:0,st:0},{n:'MEDIUM',res:1.2,glow:1,weather:24,vig:1,rays:0,trail:0,shim:0,st:1},{n:'HIGH',res:1.65,glow:1,weather:60,vig:1,rays:1,trail:1,shim:0,st:1},{n:'ULTRA',res:2.2,glow:1,weather:110,vig:1,rays:1,trail:1,shim:1,st:1}];
 const isWeakDev=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||4)<=2||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent||'')&&(navigator.deviceMemory||4)<=4);
@@ -906,24 +908,19 @@ function sendChat(raw){let text=String(raw||'').trim().slice(0,80);if(!text||Dat
  if(socTab==='dm'){if(dmSel>=0&&frOf(dmSel))sendDM(text);return}
  const chan=socTab==='clan'&&SOC.clan?'clan':'global';
  if(text[0]==='/'){const a=text.split(' ');const cmd=a[0].toLowerCase();if(cmd==='/name'&&a[1]){SOC.name=a[1].slice(0,14);socSave();chatPush({n:'',t:'You are now '+SOC.name,c:chan,sys:1})}else if(cmd==='/clear'){chat=chat.filter(m=>m.c!==chan)}else chatPush({n:'',t:'Commands: /name NewName · /clear · ask about heroes, waves, bosses, relics, pets, clan wars',c:chan,sys:1});return}
- chatPush({id:-1,n:SOC.name,lv:0,np:false,t:text,c:chan,me:1});respond(text,chan)}
-function chatTick(){chatT++;for(let k=pend.length-1;k>=0;k--){if(pend[k].due<=chatT){const p0=pend.splice(k,1)[0];try{p0.fn()}catch(e){}}}
- if(chatT>=nextAmb){nextAmb=chatT+110+Math.random()*260;amb()}
- if(SOC&&SOC.clan&&chatT>=nextClanAmb){nextClanAmb=chatT+300+Math.random()*500;const pl=onlineNP(SOC.clan.mem);chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style(fill(rp(T_CLAN)),pl),c:'clan'})}
- if(SOC&&!SOC.clan&&chatT>=nextInv){nextInv=chatT+3600+Math.random()*3600;const pl=onlineNP(),cid=pl.clan>=0?pl.clan:Math.floor(Math.random()*CL.length);pendInv={cid,from:pl.id,until:chatT+3600};chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style('@'+SOC.name+' want to join ['+CL[cid].tag+'] '+CL[cid].name+'? say yes!',pl),c:'global'})}
- if(pendInv&&chatT>pendInv.until)pendInv=null;dmTick()}
+ chatPush({id:-1,n:SOC.name,lv:0,np:false,t:text,c:chan,me:1})}
+function chatTick(){chatT++;for(let k=pend.length-1;k>=0;k--){if(pend[k].due<=chatT){const p0=pend.splice(k,1)[0];try{p0.fn()}catch(e){}}}dmTick()}
 function amb(){const r=Math.random();if(r<.62){const pl=onlineNP(),tp=rp(T_AMB),par=tp.par?fill(tp.par):'';let text=fill(tp.t);chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style(text,pl),c:'global'});if(tp.i){const o=onlineNP(),opts=kb(tp.i,par);npcSay(o,rp(opts),'global',170+Math.random()*260,true)}}
  else if(r<.74){const pl=onlineNP(),c=CL[Math.floor(Math.random()*CL.length)];chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style('['+c.tag+'] recruiting active players, daily clan wars! lvl '+(5+Math.floor(Math.random()*40))+'+',pl),c:'global'})}
  else if(r<.88){const a=onlineNP(),b=onlineNP(),pr=rp(T_PAIR);chatPush({id:a.id,n:a.name,tag:clanTag(a),lv:a.lv,np:true,pers:a.pers,t:style(fill(pr[0]),a),c:'global'});npcSay(b,fill(pr[1]),'global',120+Math.random()*200,true)}
  else{const pl=onlineNP();chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style(rp(['@'+SOC.name+' how is your run going?','@'+SOC.name+' which hero do you main?','@'+SOC.name+' gg on your last run','hey @'+SOC.name+', clan war later?']),pl),c:'global'})}}
 function chatEvent(kind,v){{const fr=SOC.friends.filter(f=>isOnline(NP[f.id]));if(fr.length&&Math.random()<.6)npcDM(rp(fr),rp(DM_REACT[kind]||DM_REACT.over),90+Math.random()*150)}const reacts={over:['gg, tough run','nice try! wave '+(v||'')+'?','run it back 💪'],victory:['GZ!!! 🏆','no way you beat the Sky Emperor!','legend 🔥','congrats pirate king!'],ending:['THE ENDING!? gz!!','absolute legend 👑','how did you clear wave 27??'],war:['nice war score!','gg clan 💪','that fight was clean']};const ar=reacts[kind]||reacts.over,c=kind==='war'&&SOC.clan?'clan':'global',cnt=1+(Math.random()<.6?1:0)+(Math.random()<.3?1:0);for(let k=0;k<cnt;k++){const pl=onlineNP(c==='clan'?SOC.clan.mem:null);npcSay(pl,rp(ar),c,90+k*80+Math.random()*100,true)}}
-function seedChat(){for(let i=0;i<18;i++)amb();chat.forEach(m=>m.at=Date.now()-Math.floor(Math.random()*600000));pend=[]}
+function seedChat(){chat=chat.filter(m=>!m.np);pend=[]}
 function boxVis(){const want=state==='social'&&(socTab==='chat'||socTab==='clan'||(socTab==='dm'&&dmSel>=0&&!reqView&&!!frOf(dmSel)));const ph=socTab==='dm'&&frOf(dmSel)?'Message '+NP[dmSel].name+'…':'Say something… (ask about heroes, bosses, waves, relics)';if(ph!==lastPH){lastPH=ph;ci.placeholder=ph}if(want!==boxShown){boxShown=want;cbox.style.display=want?'flex':'none';if(!want&&ci.blur)ci.blur()}}
 function onlineCount(){return Math.round(330+90*Math.sin(Date.now()/900000)+(chatT%9))}
 function clanXP(n){const c=SOC.clan;if(!c){return}SOC.cXp+=n;let up=0;while(SOC.cXp>=SOC.cLv*200+200&&SOC.cLv<30){SOC.cXp-=SOC.cLv*200+200;SOC.cLv++;up=1}if(up)toasts.push({n:'Clan level '+SOC.cLv,d:'+1% damage, +3 HP, +10 berries per level',l:220,ic:'🛡️'});socSave()}
 function joinClan(cid,quiet){const k=CL[cid];SOC.clan={id:cid,name:k.name,tag:k.tag,mem:k.mem.slice(0,20),mine:false};SOC.war=null;socSave();toasts.push({n:'Joined ['+k.tag+']',d:k.name,l:220,ic:'🛡️'});chatPush({n:'',t:'You joined ['+k.tag+'] '+k.name+'. Clan chat is on the CLAN tab!',c:'global',sys:1})}
-function foundClan(){const pool=[];NP.forEach(pl=>{if(pl.clan<0)pool.push(pl.id)});while(pool.length<10)pool.push(Math.floor(Math.random()*NP.length));const mem=[];while(mem.length<10){const i=pool.splice(Math.floor(Math.random()*pool.length),1)[0];if(mem.indexOf(i)<0)mem.push(i)}
- SOC.clan={id:-1,name:SOC.name+"'s Crew",tag:SOC.name.slice(0,3).toUpperCase(),mem,mine:true};SOC.war=null;socSave();toasts.push({n:'Clan founded!',d:SOC.clan.name,l:220,ic:'🛡️'});chatPush({n:'',t:'You founded '+SOC.clan.name+'. 10 NPC recruits joined!',c:'global',sys:1})}
+function foundClan(){SOC.clan={id:-1,name:SOC.name+"'s Crew",tag:SOC.name.slice(0,3).toUpperCase(),mem:[],mine:true};SOC.war=null;socSave();toasts.push({n:'Clan founded!',d:SOC.clan.name+' · no NPC members',l:220,ic:'🛡️'});chatPush({n:'',t:'You founded '+SOC.clan.name+'.',c:'global',sys:1})}
 function leaveClan(){SOC.clan=null;SOC.war=null;socSave()}
 function expScore(W){return Math.round((5+2*Math.min(W+1,30))*50*3*1.4)}
 function warNew(){if(!SOC.clan)return;const my=SOC.clan.mem.map(i=>NP[i]);const myPow=my.reduce((a,b)=>a+b.lv,0)/my.length;let best=null,bd=1e9;CL.forEach(c=>{if(c.id===SOC.clan.id)return;const pw=c.mem.slice(0,my.length).reduce((a,i)=>a+NP[i].lv,0)/Math.max(1,Math.min(my.length,c.mem.length));const d=Math.abs(pw-myPow)+Math.random()*12;if(d<bd){bd=d;best=c}});
@@ -944,21 +941,16 @@ function drawFeed(chan,X,Y,Wd,Hd){rr(X,Y,Wd,Hd,12,'#0f1d36','#ffffff33',2);x.fon
  vis.reverse().forEach(v=>{if(v.y<Y+4)return;const m=v.m,col=m.sys?'#9be79b':m.me?'#ffd23f':(PCOL[m.pers]||'#fff');if(!m.sys&&m.t.indexOf('@'+SOC.name)>=0){x.fillStyle='rgba(255,210,63,.14)';x.fillRect(X+4,v.y-2,Wd-8,v.lines.length*19+3)}
   if(v.pre)tx(v.pre,X+12,v.y+10,14,col,'left',false);v.lines.forEach((ln,li)=>tx(ln,X+12+(li?0:v.pw),v.y+10+li*19,14,m.sys?'#9be79b':'#e8eef7','left',false)) });
  const ty=pend.find(p0=>p0.rep&&!p0.dm&&p0.due>chatT);if(ty)tx(ty.rep+' is typing…',X+12,Y+Hd-11,12,'#90a4ae','left',false)}
-function drawChat(){const Y=60,Hd=372;drawFeed('global',14,Y,760,Hd);rr(786,Y,300,Hd,12,'#0f1d36','#ffffff33',2);tx('Online now (NPC)',936,Y+16,15,'#ffd23f');
- if(chatT-onlineAt>1200||!onlineCache.length){onlineAt=chatT;onlineCache=[];let k=0;while(onlineCache.length<13&&k++<200){const pl=NP[Math.floor(Math.random()*NP.length)];if(isOnline(pl)&&onlineCache.indexOf(pl)<0)onlineCache.push(pl)}}
- onlineCache.forEach((pl,i)=>{const yy=Y+36+i*25;tx(EMO[pl.hero],802,yy+9,14,'#fff','left',false);tx((clanTag(pl)?'['+clanTag(pl)+'] ':'')+pl.name.slice(0,14),826,yy+9,13,PCOL[pl.pers],'left',false);tx('Lv'+pl.lv,1068,yy+9,12,'#90a4ae','right',false);bt.push({X:792,Y:yy-2,w:288,h:24,fn:()=>{profId=pl.id}})});
- tx('Tap a name for profile · add friend · DM',936,Y+Hd-12,11,'#78909c','center',false)}
+function drawChat(){const Y=60,Hd=372;drawFeed('global',14,Y,W-28,Hd);}
 function drawClan(){const c=SOC.clan;
- if(!c){tx('You are not in a clan',W/2,80,22,'#ffd23f');tx('Join one (AI-run clans with NPC members) or found your own',W/2,106,14,'#dfe9f5');
-  const rec=CL.slice().sort((a,b)=>Math.abs(a.lvl-SOC.cLv*2)-Math.abs(b.lvl-SOC.cLv*2)).slice(0,6);
-  rec.forEach((k,i)=>{const Y=128+i*46;rr(40,Y,W-80,40,10,'#10243f','#fff3',2);tx('['+k.tag+'] '+k.name,60,Y+20,16,'#fff','left');tx('Lv'+k.lvl+'  ·  '+k.mem.length+' members  ·  '+clanPts(k)+' pts',420,Y+20,14,'#9be79b','left');btn(W-200,Y+3,130,34,'JOIN',()=>joinClan(k.id),'#2e9e4f',15)});
-  btn(W/2-130,414,260,44,'FOUND MY OWN CLAN',foundClan,'#7e57c2',16);return}
+ if(!c){tx('No clan yet',W/2,120,26,'#ffd23f');tx('Create your own offline clan. NPC clans and NPC members are disabled.',W/2,158,16,'#dfe9f5');btn(W/2-150,220,300,54,'CREATE MY CLAN',foundClan,'#7e57c2',18);return}
  rr(14,58,W-28,64,12,'#10243f','#ffd23f',3);tx('['+c.tag+'] '+c.name,34,80,22,'#ffd23f','left');tx('Clan Lv '+SOC.cLv+'  ·  '+SOC.pts+' pts  ·  '+(c.mem.length+1)+' members',34,106,14,'#dfe9f5','left');
  const need=SOC.cLv*200+200;rr(W-520,66,300,14,7,'#0008');rr(W-520,66,300*Math.min(1,SOC.cXp/need),14,7,'#7e57c2');tx('XP '+SOC.cXp+'/'+need,W-370,73,11,'#fff','center',false);tx('Perks: +'+SOC.cLv+'% dmg · +'+SOC.cLv*3+' HP · +'+SOC.cLv*10+' start berries',W-520,100,13,'#9be79b','left',false);
  btn(W-190,70,150,40,'LEAVE CLAN',leaveClan,'#c0392b',14);
- c.mem.slice(0,20).forEach((id,i)=>{const pl=NP[id],col=Math.floor(i/10),row=i%10,X=34+col*540,Y=130+row*21,on=isOnline(pl);x.fillStyle=on?'#4caf50':'#546e7a';x.beginPath();x.arc(X,Y+8,5,0,7);x.fill();tx(EMO[pl.hero]+' '+pl.name,X+14,Y+9,13,PCOL[pl.pers],'left',false);tx('Lv'+pl.lv+' · '+CH[pl.hero].n,X+360,Y+9,12,'#90a4ae','left',false);bt.push({X:X-10,Y:Y-2,w:520,h:21,fn:()=>{profId=id}})});
- drawFeed('clan',14,346,W-28,88)}
-function drawWar(){const c=SOC.clan;if(!c){tx('Join a clan first to take part in clan wars',W/2,200,22,'#ffd23f');btn(W/2-110,250,220,50,'GO TO CLAN',()=>{socTab='clan'},'#2e9e4f',18);return}
+ rr(34,138,W-68,56,12,'#10243f','#ffffff33',1);tx('👑 '+SOC.name+' · Clan Captain',54,168,16,'#ffd23f','left',false);tx('Solo clan · no NPC roster',W-54,168,13,'#90a4ae','right',false);
+ drawFeed('clan',14,220,W-28,214)}
+function drawWar(){tx('CLAN WARS DISABLED',W/2,150,30,'#ffd23f');tx('NPC clans and simulated NPC opponents have been removed.',W/2,190,16,'#dfe9f5');tx('Your offline solo Auto Play remains available in battle settings.',W/2,220,14,'#9be79b');btn(W/2-110,280,220,50,'BACK TO CLAN',()=>{socTab='clan'},'#2e9e4f',18);return;
+ const c=SOC.clan;if(!c){tx('Join a clan first to take part in clan wars',W/2,200,22,'#ffd23f');btn(W/2-110,250,220,50,'GO TO CLAN',()=>{socTab='clan'},'#2e9e4f',18);return}
  const w=SOC.war;
  if(!w||w.done){if(w&&w.done){const rv=CL[w.rival];tx(w.win?'🏆 WAR WON!':'⚔️ WAR LOST',W/2,92,40,w.win?'#ffd23f':'#ff8a80');tx('['+c.tag+'] '+w.t[0]+'   vs   ['+rv.tag+'] '+w.t[1],W/2,138,22);tx(w.win?'+30 clan pts · war chest: +'+(100+SOC.cLv*10)+' berries next run · +120 clan XP':'-10 clan pts · small war chest of 30 berries · +40 clan XP',W/2,172,15,'#9be79b')}else tx('No active war',W/2,100,26);
   if(SOC.hist.length){tx('Recent wars',W/2,222,16,'#ffd23f');SOC.hist.forEach((h,i)=>tx((h.win?'✔ WIN':'✘ LOSS')+'  vs ['+h.tag+']   '+h.me+' - '+h.rv,W/2,248+i*22,14,h.win?'#9be79b':'#ff8a80','center',false))}
@@ -1030,8 +1022,8 @@ function drawDM(){const L=14,T=58,LW=300,HH=374;rr(L,T,LW,HH,12,'#0f1d36','#ffff
  for(let i=f.msgs.length-1;i>=0&&yy>T+64;i--){const m=f.msgs[i],lines=wrapL(m.t,RW-160),h=lines.length*19+14;yy-=h+6;const bw=Math.max.apply(null,lines.map(l=>x.measureText(l).width))+24;vis.push({m,lines,y:yy,h,bw})}
  vis.reverse().forEach(v=>{if(v.y<T+60)return;const X=v.m.me?RX+RW-16-v.bw:RX+16;rr(X,v.y,v.bw,v.h,12,v.m.me?'#1b5e20':'#1a3a6b');v.lines.forEach((ln,li)=>tx(ln,X+12,v.y+16+li*19,14,'#fff','left',false))});
  const ty=pend.find(p0=>p0.dm===f.id&&p0.due>chatT);if(ty)tx(pl.name+' is typing…',RX+16,T+HH-14,12,'#90a4ae','left',false);else if(f.msgs.length&&f.msgs[f.msgs.length-1].me&&isOnline(pl))tx('Seen ✓',RX+RW-16,T+HH-14,11,'#90a4ae','right',false)}
-function drawSocial(){x.fillStyle='#0b1426';x.fillRect(0,0,W,H);const un=dmUnread();['chat','clan','war','raid','ranks','dm','shop'].forEach((n,i)=>btn(14+i*90,8,86,38,n==='dm'?'DMS'+(un?' ('+un+')':''):n==='shop'?'SHOP'+(qClaimable()?' ●':''):n.toUpperCase(),()=>{socTab=n;socMsg='';profId=-1},socTab===n?'#e3353a':((n==='dm'&&un)||(n==='shop'&&qClaimable())?'#ef6c00':'#37474f'),12));
- btn(W-300,8,164,38,'NPC TAG: '+(SOC.npcTag?'ON':'OFF'),()=>{SOC.npcTag=!SOC.npcTag;socSave()},'#455a64',13);btn(W-124,8,110,38,'BACK',()=>{state='title';profId=-1;chestRes=null},'#37474f',16);
+function drawSocial(){x.fillStyle='#0b1426';x.fillRect(0,0,W,H);const un=dmUnread();['chat','clan','war','raid','ranks','dm','shop'].forEach((n,i)=>btn(14+i*90,8,86,38,n==='dm'?'DMS'+(un?' ('+un+')':''):n==='shop'?'SHOP'+(qClaimable()?' ●':''):n.toUpperCase(),()=>{socTab=n;socMsg='';profId=-1},socTab===n?'#e3355a':((n==='dm'&&un)||(n==='shop'&&qClaimable())?'#ef6c00':'#37474f'),12));
+ btn(W-124,8,110,38,'BACK',()=>{state='title';profId=-1;chestRes=null},'#37474f',16);
  if(socTab==='chat')drawChat();else if(socTab==='clan')drawClan();else if(socTab==='war')drawWar();else if(socTab==='raid')drawRaid();else if(socTab==='dm')drawDM();else if(socTab==='shop')drawShopTab();else drawRanks();if(profId>=0)drawProfile()}
 /* ===== 500-ITEM DATABASE: 384 gear + 56 potions + 60 treasures ===== */
 const SLOTS=['head','body','shield','boots','charm','cape','ring','weapon'],SLOTN={head:'HEAD',body:'BODY',shield:'SHIELD',boots:'BOOTS',charm:'CHARM',cape:'CAPE',ring:'RING',weapon:'WEAPON'},SLOTNOUN={head:'Helm',body:'Mail',shield:'Aegis',boots:'Boots',charm:'Charm',cape:'Cape',ring:'Ring',weapon:'Blade'},SLOTE={head:'⛑️',body:'🥋',shield:'🛡️',boots:'👟',charm:'📿',cape:'🧣',ring:'💍',weapon:'⚔️'};
