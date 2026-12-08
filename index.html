@@ -36,7 +36,7 @@ canvas{display:block;touch-action:none}
 </style></head><body>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Rotate your phone to landscape</div><div style="font-size:14px;font-weight:normal;opacity:.7">The game pauses until you rotate</div></div>
 <div id="wrap"><canvas id="c" width="1100" height="500"></canvas></div>
-<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Fixed Canvas 2D arc rendering errors</li><li>Social screen simplified to Shop only</li><li>Removed Global Chat, NPC social feeds, clans, wars, raids, friends and DMs</li><li>Shop features remain available including Gacha, Heroes, Pets and Daily Quests</li><li>Battle Auto Play is still available</li><li>3X battle speed, 20 new islands, 20 bosses up to wave 180 and 20 wave events</li><li>NEW HERO: Astral Wraith with a custom twin-comet combat animation and Event Horizon ultimate VFX</li><li>Battle speed now supports 1X, 2X, 3X, 4X and 5X (tap speed or press keys 1–5)</li><li>Hard gives +15% berries, Nightmare +30%, and Hell +50% from battle rewards; harder modes keep their existing score bonuses</li><li>Mobile performance improvements and existing offline saves preserved</li></ul><p>Tip: tap the speed button during battle to cycle 1X, 2X and 3X</p><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
+<div id="news"><div class="card"><h2>WHAT'S NEW</h2><p>Grand Line Brawl latest update</p><ul><li>Fixed Canvas 2D arc rendering errors</li><li>Social screen simplified to Shop only</li><li>Removed Global Chat, NPC social feeds, clans, wars, raids, friends and DMs</li><li>Shop features remain available including Gacha, Heroes, Pets and Daily Quests</li><li>Battle Auto Play is still available</li><li>3X battle speed, 20 new islands, 20 bosses up to wave 180 and 20 wave events</li><li>NEW HERO: Astral Wraith with a custom twin-comet combat animation and Event Horizon ultimate VFX</li><li>Battle speed now supports 1X, 2X, 3X, 4X and 5X (tap speed or press keys 1–5)</li><li>Hard gives +15% berries, Nightmare +30%, and Hell +50% from battle rewards; harder modes keep their existing score bonuses</li><li>Cloud saves now detect cross-device conflicts and prevent silent overwrites</li><li>Automatic cloud save retries when your connection returns</li><li>Restore up to 10 older cloud save versions</li><li>Stronger password rules for new accounts and optimized account-only database security</li><li>Mobile performance improvements and existing offline saves preserved</li></ul><p>Tip: use the Account panel to upload, restore or recover cloud progress</p><button onclick="closeWhatsNew()">LET'S PLAY</button></div></div>
 <div id="ctl">
 <div class="b" id="l" data-k="a">◀</div><div class="b" id="r" data-k="d">▶</div>
 <div class="b" id="j" data-k="w">JUMP</div><div class="b" id="d" data-k="l">DASH</div>
@@ -49,7 +49,7 @@ canvas{display:block;touch-action:none}
   <p>Sign in to back up your berries, heroes, pets, upgrades, awakening and ranked progress. Offline play still works without an account.</p>
   <div id="accountStatus">Checking account service…</div>
   <input id="accountEmail" type="email" maxlength="254" autocomplete="email" placeholder="Email address">
-  <input id="accountPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Password (8+ characters)">
+  <input id="accountPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" placeholder="Password (10+ characters)">
   <div id="accountActions">
    <button class="primary" id="accountSignIn">LOG IN</button>
    <button id="accountSignUp">CREATE ACCOUNT</button>
@@ -59,6 +59,7 @@ canvas{display:block;touch-action:none}
   <div id="cloudActions" style="display:none">
    <button id="accountUpload">UPLOAD THIS DEVICE</button>
    <button id="accountRestore">RESTORE CLOUD SAVE</button>
+   <button id="accountBackups">RESTORE OLDER BACKUP</button>
   </div>
   <button class="secondary" id="accountClose">CLOSE</button>
  </div>
@@ -71,7 +72,7 @@ const glbAccountPanel=()=>document.getElementById('accountPanel');
 function glbAccountStatus(msg){const n=document.getElementById('accountStatus');if(n)n.textContent=msg}
 function glbAccountOpen(){const n=glbAccountPanel();if(n)n.style.display='flex';glbRefreshAccount()}
 function glbAccountClose(){const n=glbAccountPanel();if(n)n.style.display='none'}
-function glbIsGameSaveKey(k){return typeof k==='string'&&k.startsWith('glb_')&&k!=='glb_backup'&&k!=='glb_active_profile'&&!k.startsWith('glb_profile_data_')}
+function glbIsGameSaveKey(k){return typeof k==='string'&&k.startsWith('glb_')&&k!=='glb_backup'&&k!=='glb_active_profile'&&!k.startsWith('glb_profile_data_')&&!k.startsWith('glb_cloud_seen_')}
 function glbLocalSaveSnapshot(){const storage={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))storage[k]=localStorage.getItem(k)}}catch(e){}return {version:1,updatedAt:new Date().toISOString(),storage}}
 function glbApplyLocalSnapshot(snapshot){const st=snapshot&&snapshot.storage&&typeof snapshot.storage==='object'?snapshot.storage:{};Object.keys(st).forEach(k=>{if(glbIsGameSaveKey(k))localStorage.setItem(k,String(st[k]))});}
 function glbSwitchProfile(nextProfile){
@@ -108,20 +109,82 @@ function glbHandleAuthSession(session){
  if(glbAuthUser)glbAccountStatus('Signed in as '+glbAuthUser.email+'. This account has its own save. Upload or restore to sync cloud progress.');
  else glbAccountStatus('Logged out. Guest progress loaded. Your account save stays separate.');
 }
+function glbCloudMarkerKey(){return 'glb_cloud_seen_'+(glbAuthUser?.id||'guest')}
+function glbReadCloudMarker(){try{return JSON.parse(localStorage.getItem(glbCloudMarkerKey())||'null')}catch(e){return null}}
+function glbRememberCloudVersion(row){if(!row)return;try{localStorage.setItem(glbCloudMarkerKey(),JSON.stringify({version:Number(row.save_version),updatedAt:row.updated_at||null}))}catch(e){}}
+function glbFormatCloudTime(value){if(!value)return 'unknown time';const d=new Date(value);return Number.isNaN(d.getTime())?'unknown time':d.toLocaleString()}
+function glbReplaceLocalWithCloudSnapshot(snapshot){const remove=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(glbIsGameSaveKey(k))remove.push(k)}remove.forEach(k=>localStorage.removeItem(k));glbApplyLocalSnapshot(snapshot);if(typeof saveGameBackup==='function')saveGameBackup()}
 async function glbUploadCloudSave(){
  if(!glbAuthClient||!glbAuthUser||glbSyncBusy)return false;
- glbSyncApproved=true;glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('This account cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
+ glbSyncBusy=true;
+ try{
+  const save_data=glbLocalSaveSnapshot();
+  const table=glbAuthClient.from('player_saves');
+  const {data:cloud,error:readError}=await table.select('save_version,updated_at').eq('user_id',glbAuthUser.id).maybeSingle();
+  if(readError)throw readError;
+  let saved;
+  if(cloud){
+   const marker=glbReadCloudMarker();
+   if(!marker||Number(marker.version)!==Number(cloud.save_version)){
+    glbAccountStatus('Cloud save changed or is new on this device. Restore it first to avoid overwriting newer progress.');
+    return false;
+   }
+   const {data,error}=await table.update({save_data}).eq('user_id',glbAuthUser.id).eq('save_version',cloud.save_version).select('save_version,updated_at').maybeSingle();
+   if(error)throw error;
+   if(!data){glbAccountStatus('Save conflict detected. Another device updated the cloud save. Restore the latest save before uploading.');return false}
+   saved=data;
+  }else{
+   const {data,error}=await table.insert({user_id:glbAuthUser.id,save_data}).select('save_version,updated_at').single();
+   if(error){if(error.code==='23505'){glbAccountStatus('A cloud save was created on another device. Restore it before uploading.');return false}throw error}
+   saved=data;
+  }
+  glbRememberCloudVersion(saved);
+  glbSyncApproved=true;
+  glbAccountStatus('Cloud save complete ✓ Last saved '+glbFormatCloudTime(saved.updated_at));
+  return true;
+ }catch(e){glbAccountStatus('Cloud save failed. Will retry when connection is available. '+(e.message||''));return false}
+ finally{glbSyncBusy=false}
 }
 async function glbRestoreCloudSave(){
  if(!glbAuthClient||!glbAuthUser)return;
- glbAccountStatus('Loading this account cloud save…');try{
-  const {data,error}=await glbAuthClient.from('player_saves').select('save_data,updated_at').eq('user_id',glbAuthUser.id).maybeSingle();
-  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found for this account. Upload this account first.');return}
-  if(!confirm('Restore this account cloud save? This replaces only the currently signed-in account progress on this device.'))return;
-  const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(glbIsGameSaveKey(k))localStorage.setItem(k,String(st[k]))});
-  if(typeof saveGameBackup==='function')saveGameBackup();
-  glbSyncApproved=true;glbAccountStatus('This account cloud save restored. Reloading…');setTimeout(()=>location.reload(),500);
+ glbAccountStatus('Checking this account cloud save…');
+ try{
+  const {data,error}=await glbAuthClient.from('player_saves').select('save_data,updated_at,save_version').eq('user_id',glbAuthUser.id).maybeSingle();
+  if(error)throw error;
+  if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found for this account. Upload this device first.');return}
+  if(!confirm('Restore the cloud save from '+glbFormatCloudTime(data.updated_at)+'? This replaces only this account progress on this device.'))return;
+  glbReplaceLocalWithCloudSnapshot(data.save_data);
+  glbRememberCloudVersion(data);
+  glbSyncApproved=true;
+  glbAccountStatus('Cloud save restored ✓ Last cloud save '+glbFormatCloudTime(data.updated_at)+'. Reloading…');
+  setTimeout(()=>location.reload(),500);
  }catch(e){glbAccountStatus('Restore failed: '+(e.message||'Check database setup'))}
+}
+async function glbRestoreCloudBackup(){
+ if(!glbAuthClient||!glbAuthUser)return;
+ try{
+  glbAccountStatus('Loading recent cloud backups…');
+  const {data:rows,error}=await glbAuthClient.from('player_save_versions').select('id,save_version,created_at').eq('user_id',glbAuthUser.id).order('created_at',{ascending:false}).limit(10);
+  if(error)throw error;
+  if(!rows||!rows.length){glbAccountStatus('No older cloud backups yet. Backups appear after a cloud save is updated.');return}
+  const choices=rows.map(r=>'Backup #'+r.save_version+' • '+glbFormatCloudTime(r.created_at)+' (ID '+r.id+')').join('\n');
+  const selected=prompt('Recent cloud backups (enter the ID to restore):\n'+choices,String(rows[0].id));
+  if(selected===null)return;
+  const backup=rows.find(r=>String(r.id)===selected.trim());
+  if(!backup){glbAccountStatus('That backup ID was not in the list.');return}
+  if(!confirm('Restore backup #'+backup.save_version+' to this device? Your current cloud save will remain unchanged.'))return;
+  const [{data:version,error:backupError},{data:current,error:currentError}]=await Promise.all([
+   glbAuthClient.from('player_save_versions').select('save_data').eq('id',backup.id).eq('user_id',glbAuthUser.id).single(),
+   glbAuthClient.from('player_saves').select('save_version,updated_at').eq('user_id',glbAuthUser.id).maybeSingle()
+  ]);
+  if(backupError)throw backupError;if(currentError)throw currentError;
+  if(!version||!version.save_data)throw new Error('Backup data is unavailable');
+  glbReplaceLocalWithCloudSnapshot(version.save_data);
+  glbRememberCloudVersion(current);
+  glbSyncApproved=false;
+  glbAccountStatus('Older backup restored locally. Cloud remains unchanged. Upload manually if you want to replace the current cloud save. Reloading…');
+  setTimeout(()=>location.reload(),500);
+ }catch(e){glbAccountStatus('Backup restore failed: '+(e.message||'Check database setup'))}
 }
 function glbRefreshAccount(){
  const signOut=document.getElementById('accountSignOut'),cloud=document.getElementById('cloudActions'),signIn=document.getElementById('accountSignIn'),signUp=document.getElementById('accountSignUp');
@@ -137,7 +200,9 @@ async function glbInitAccount(){
   glbHandleAuthSession(data.session);
   glbAuthClient.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>glbHandleAuthSession(session),0)});
   glbAccountReady=true;
-  if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&glbSyncApproved&&!document.hidden)glbUploadCloudSave()},20000);
+  if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&glbSyncApproved&&!document.hidden&&navigator.onLine)glbUploadCloudSave()},20000);
+  window.addEventListener('online',()=>{if(glbAuthUser){glbAccountStatus('Connection restored. Checking cloud save…');if(glbSyncApproved)glbUploadCloudSave()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&glbAuthUser&&glbSyncApproved&&navigator.onLine)glbUploadCloudSave()});
  }catch(e){glbAccountStatus('Account setup needed: check Supabase URL, publishable key and database SQL. Offline mode still works.')}
 }
 async function glbAccountAction(kind){
@@ -146,7 +211,7 @@ async function glbAccountAction(kind){
  if(!email){glbAccountStatus('Enter your email address.');return}
  try{
   glbAccountStatus('Please wait…');let result;
-  if(kind==='signup'){if(password.length<8){glbAccountStatus('Password must be at least 8 characters.');return}result=await glbAuthClient.auth.signUp({email,password})}
+  if(kind==='signup'){if(password.length<10||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){glbAccountStatus('Use at least 10 characters with uppercase, lowercase and a number.');return}result=await glbAuthClient.auth.signUp({email,password})}
   else if(kind==='signin'){result=await glbAuthClient.auth.signInWithPassword({email,password})}
   else {result=await glbAuthClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});}
   if(result.error)throw result.error;
@@ -161,11 +226,12 @@ document.getElementById('accountReset').addEventListener('click',()=>glbAccountA
 document.getElementById('accountSignOut').addEventListener('click',async()=>{if(glbAuthClient){const {error}=await glbAuthClient.auth.signOut();if(error)glbAccountStatus(error.message)}});
 document.getElementById('accountUpload').addEventListener('click',glbUploadCloudSave);
 document.getElementById('accountRestore').addEventListener('click',glbRestoreCloudSave);
+document.getElementById('accountBackups').addEventListener('click',glbRestoreCloudBackup);
 document.getElementById('accountClose').addEventListener('click',glbAccountClose);
 document.getElementById('accountPanel').addEventListener('click',e=>{if(e.target.id==='accountPanel')glbAccountClose()});
 glbInitAccount();
 
-function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v5','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v5')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
+function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v6','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v5')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
 (function(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){const m={};try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})}catch(e2){}}})();
 function jpar(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_backup')||'{}');for(const k in b){if(glbIsGameSaveKey(k)&&localStorage.getItem(k)===null)localStorage.setItem(k,String(b[k]))}}catch(e){}}
