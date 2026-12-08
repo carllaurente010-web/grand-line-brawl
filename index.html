@@ -25,6 +25,14 @@ canvas{display:block;touch-action:none}
 #d{right:18px;bottom:134px;width:70px;height:70px;background:radial-gradient(#ffe36bcc,#d9a52b88)}
 #cbox{display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);gap:8px;z-index:20;width:min(680px,92vw)}#ci{flex:1;height:40px;border-radius:20px;border:2px solid #ffd23f;background:#10243f;color:#fff;padding:0 16px;font-size:16px;outline:none}#cb{height:40px;border-radius:20px;border:0;background:#2e9e4f;color:#fff;font-weight:bold;padding:0 18px;font-size:15px}#rot{display:none;position:fixed;inset:0;z-index:50;background:#06101ff0;color:#fff;font:bold 22px sans-serif;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:14px}@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
 #news{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;background:#020817df;color:#fff;font-family:system-ui,sans-serif}#news .card{width:min(560px,94vw);max-height:88vh;overflow:auto;border:2px solid #ffd23f;border-radius:22px;padding:24px;background:linear-gradient(145deg,#142d4b,#091629);box-shadow:0 18px 60px #000b}#news h2{margin:0 0 6px;color:#ffd23f;font-size:28px}#news p{margin:8px 0;color:#d9e8f7;line-height:1.45}#news ul{padding-left:22px;line-height:1.55;color:#fff}#news button{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:#2e9e4f;color:#fff;font-weight:800;font-size:17px}
+#accountPanel{display:none;position:fixed;inset:0;z-index:9999;background:#020817dd;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;touch-action:auto}
+#accountCard{width:min(440px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(155deg,#172b49,#091426);border:1px solid #69c8ff88;border-radius:18px;padding:20px;box-sizing:border-box;color:#fff;font:14px system-ui;box-shadow:0 18px 70px #000b;touch-action:auto}
+#accountCard h2{margin:0 0 8px;color:#ffd56a;font-size:24px}#accountCard p{color:#b8cce2;line-height:1.45}
+#accountCard input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:13px;border-radius:9px;border:1px solid #52708e;background:#071426;color:#fff;font-size:16px;touch-action:auto;user-select:text}
+#accountCard button{border:0;border-radius:9px;padding:11px 13px;margin:5px 4px 5px 0;background:#246d9e;color:#fff;font-weight:700;font-size:14px;touch-action:manipulation}
+#accountCard button.primary{background:#c58a20;color:#101827}#accountCard button.secondary{background:#35465d}
+#accountStatus{min-height:22px;color:#9fe7ff;font-size:13px;overflow-wrap:anywhere}
+#accountActions{display:flex;flex-wrap:wrap;gap:4px}
 </style></head><body>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Rotate your phone to landscape</div><div style="font-size:14px;font-weight:normal;opacity:.7">The game pauses until you rotate</div></div>
 <div id="wrap"><canvas id="c" width="1100" height="500"></canvas></div>
@@ -35,7 +43,94 @@ canvas{display:block;touch-action:none}
 <div class="b" id="g" data-k="g">GUARD</div><div class="b" id="v" data-k="e">REVIVE</div><div class="b" id="u" data-k="u">COMBO!</div><div class="b" id="pt" data-k="h">🧪<br>x2</div><div class="b" id="pn" data-k="n">⇄</div><div class="b" id="a" data-k="j">ATTACK</div><div class="b" id="s" data-k="k">SPECIAL</div>
 </div>
 <div id="cbox"><input id="ci" maxlength="80" placeholder="Say something… (ask about heroes, bosses, waves, relics)" autocomplete="off"><button id="cb">Send</button></div>
-<script>function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v5','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v5')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
+<div id="accountPanel" role="dialog" aria-modal="true" aria-label="Captain account">
+ <div id="accountCard">
+  <h2>CAPTAIN ACCOUNT</h2>
+  <p>Sign in to back up your berries, heroes, pets, upgrades, awakening and ranked progress. Offline play still works without an account.</p>
+  <div id="accountStatus">Checking account service…</div>
+  <input id="accountEmail" type="email" maxlength="254" autocomplete="email" placeholder="Email address">
+  <input id="accountPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Password (8+ characters)">
+  <div id="accountActions">
+   <button class="primary" id="accountSignIn">LOG IN</button>
+   <button id="accountSignUp">CREATE ACCOUNT</button>
+   <button class="secondary" id="accountReset">RESET PASSWORD</button>
+   <button class="secondary" id="accountSignOut" style="display:none">LOG OUT</button>
+  </div>
+  <div id="cloudActions" style="display:none">
+   <button id="accountUpload">UPLOAD THIS DEVICE</button>
+   <button id="accountRestore">RESTORE CLOUD SAVE</button>
+  </div>
+  <button class="secondary" id="accountClose">CLOSE</button>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Optional account login + owner-only cloud saves. Supabase credentials are supplied by a same-origin Vercel config endpoint. */
+let glbAuthClient=null,glbAuthUser=null,glbSyncTimer=0,glbSyncBusy=false,glbAccountReady=false,glbSyncApproved=false;
+const glbAccountPanel=()=>document.getElementById('accountPanel');
+function glbAccountStatus(msg){const n=document.getElementById('accountStatus');if(n)n.textContent=msg}
+function glbAccountOpen(){const n=glbAccountPanel();if(n)n.style.display='flex';glbRefreshAccount()}
+function glbAccountClose(){const n=glbAccountPanel();if(n)n.style.display='none'}
+function glbLocalSaveSnapshot(){const storage={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('glb_')&&k!=='glb_backup')storage[k]=localStorage.getItem(k)}}catch(e){}return {version:1,updatedAt:new Date().toISOString(),storage}}
+async function glbUploadCloudSave(){
+ if(!glbAuthClient||!glbAuthUser||glbSyncBusy)return false;
+ glbSyncApproved=true;glbSyncBusy=true;try{const save_data=glbLocalSaveSnapshot();const {error}=await glbAuthClient.from('player_saves').upsert({user_id:glbAuthUser.id,save_data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;glbAccountStatus('Cloud save updated ✓');return true}catch(e){glbAccountStatus('Cloud save failed: '+(e.message||'Check database setup'));return false}finally{glbSyncBusy=false}
+}
+async function glbRestoreCloudSave(){
+ if(!glbAuthClient||!glbAuthUser)return;
+ glbAccountStatus('Loading cloud save…');try{
+  const {data,error}=await glbAuthClient.from('player_saves').select('save_data,updated_at').eq('user_id',glbAuthUser.id).maybeSingle();
+  if(error)throw error;if(!data||!data.save_data||!data.save_data.storage){glbAccountStatus('No cloud save found. Tap UPLOAD THIS DEVICE to create your first cloud save.');return}
+  if(!confirm('Restore the cloud save on this device? This replaces the current local game progress.'))return;
+  glbSyncApproved=true;const st=data.save_data.storage;Object.keys(st).forEach(k=>{if(k.startsWith('glb_')&&k!=='glb_backup')localStorage.setItem(k,String(st[k]))});
+  if(typeof saveGameBackup==='function')saveGameBackup();
+  glbAccountStatus('Cloud save restored. Reloading…');setTimeout(()=>location.reload(),500);
+ }catch(e){glbAccountStatus('Restore failed: '+(e.message||'Check database setup'))}
+}
+function glbRefreshAccount(){
+ const signOut=document.getElementById('accountSignOut'),cloud=document.getElementById('cloudActions'),signIn=document.getElementById('accountSignIn'),signUp=document.getElementById('accountSignUp');
+ if(signOut)signOut.style.display=glbAuthUser?'inline-block':'none';if(cloud)cloud.style.display=glbAuthUser?'block':'none';
+ if(signIn)signIn.style.display=glbAuthUser?'none':'inline-block';if(signUp)signUp.style.display=glbAuthUser?'none':'inline-block';
+ if(glbAuthUser)glbAccountStatus('Signed in as '+glbAuthUser.email+' · cloud saves enabled');
+}
+async function glbInitAccount(){
+ try{
+  const cfgRes=await fetch('/api/account-config',{cache:'no-store'});if(!cfgRes.ok)throw new Error('Account service is not configured yet');
+  const cfg=await cfgRes.json();if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)throw new Error('Missing Supabase settings');
+  glbAuthClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+  const {data}=await glbAuthClient.auth.getSession();glbAuthUser=data.session?.user||null;
+  glbAuthClient.auth.onAuthStateChange((_event,session)=>{glbAuthUser=session?.user||null;glbSyncApproved=false;glbRefreshAccount()});
+  glbAccountReady=true;glbRefreshAccount();glbAccountStatus(glbAuthUser?'Signed in as '+glbAuthUser.email:'Ready. Create an account or log in.');
+  if(!glbSyncTimer)glbSyncTimer=setInterval(()=>{if(glbAuthUser&&glbSyncApproved&&!document.hidden)glbUploadCloudSave()},20000);
+ }catch(e){glbAccountStatus('Account setup needed: add Supabase URL and anon key in Vercel, then run the database SQL. Offline mode still works.')}
+}
+async function glbAccountAction(kind){
+ const email=(document.getElementById('accountEmail').value||'').trim(),password=document.getElementById('accountPassword').value||'';
+ if(!glbAuthClient){glbAccountStatus('Account service is not configured yet.');return}
+ if(!email){glbAccountStatus('Enter your email address.');return}
+ try{
+  glbAccountStatus('Please wait…');let result;
+  if(kind==='signup'){if(password.length<8){glbAccountStatus('Password must be at least 8 characters.');return}result=await glbAuthClient.auth.signUp({email,password})}
+  else if(kind==='signin'){result=await glbAuthClient.auth.signInWithPassword({email,password})}
+  else {result=await glbAuthClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});}
+  if(result.error)throw result.error;
+  if(kind==='reset'){glbAccountStatus('Password reset email sent if that address has an account.');return}
+  glbAuthUser=result.data?.user||null;glbRefreshAccount();
+  if(kind==='signup'&&!result.data?.session){glbAccountStatus('Check your email to confirm your account, then log in.');return}
+  if(glbAuthUser){glbAccountStatus('Logged in. Choose whether to upload this device or restore your cloud save.');}
+ }catch(e){glbAccountStatus(e.message||'Account action failed')}
+}
+document.getElementById('accountSignIn').addEventListener('click',()=>glbAccountAction('signin'));
+document.getElementById('accountSignUp').addEventListener('click',()=>glbAccountAction('signup'));
+document.getElementById('accountReset').addEventListener('click',()=>glbAccountAction('reset'));
+document.getElementById('accountSignOut').addEventListener('click',async()=>{if(glbAuthClient){await glbAuthClient.auth.signOut();glbAuthUser=null;glbRefreshAccount();glbAccountStatus('Logged out. Your local save remains on this device.')}});
+document.getElementById('accountUpload').addEventListener('click',glbUploadCloudSave);
+document.getElementById('accountRestore').addEventListener('click',glbRestoreCloudSave);
+document.getElementById('accountClose').addEventListener('click',glbAccountClose);
+document.getElementById('accountPanel').addEventListener('click',e=>{if(e.target.id==='accountPanel')glbAccountClose()});
+glbInitAccount();
+
+function closeWhatsNew(){const n=document.getElementById('news');if(n)n.style.display='none';try{localStorage.setItem('glb_whats_new_v5','1')}catch(e){}}try{if(localStorage.getItem('glb_whats_new_v5')==='1')document.getElementById('news').style.display='none'}catch(e){}var TXC=new Map(),TXM=document.createElement('canvas').getContext('2d');
 (function(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){const m={};try{Object.defineProperty(window,'localStorage',{value:{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})}catch(e2){}}})();
 function jpar(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function restoreGameBackup(){try{const b=JSON.parse(localStorage.getItem('glb_backup')||'{}');for(const k in b){if(k.startsWith('glb_')&&k!=='glb_backup'&&localStorage.getItem(k)===null)localStorage.setItem(k,String(b[k]))}}catch(e){}}
@@ -1772,7 +1867,7 @@ function draw(){bt=[];x.save();if(shake>0){if(SHK)x.translate((Math.random()-.5)
   const pulse=.5+.5*Math.sin(t*.035);const halo=x.createRadialGradient(W/2,165,18,W/2,165,310);halo.addColorStop(0,'rgba(255,205,75,'+(.20+pulse*.10)+')');halo.addColorStop(1,'rgba(20,90,150,0)');x.fillStyle=halo;x.fillRect(0,0,W,H);
   for(let i=0;i<46;i++){const sx=(i*197+Math.sin(t*.012+i)*22)%W,sy=(i*83+t*(.12+i%3*.025))%330;x.fillStyle='rgba(255,230,160,'+(.18+(i%5)*.12)+')';x.fillRect(sx,sy,1+(i%3),1+(i%3))}
   x.save();x.textAlign='center';x.shadowColor='#ffbf36';x.shadowBlur=18+pulse*18;tx('GRAND LINE',W/2,120,70,'#ffd23f');x.shadowBlur=12+pulse*10;tx('B R A W L',W/2,190,50,'#fff');x.restore();tx('✦ GALAXY EDITION ✦',W/2,230,20,'#e1bee7');
-  fig(W/2,G,{s:1.6,f:1,col:CH[0].col,hat:'straw',scar:1,mv:0});btn(W/2-120,250,240,64,'SET SAIL',()=>state='select',undefined,28);btn(W/2-330,326,200,48,'🏪 SHOP'+(qClaimable()?' ●':''),()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#f9a825',20);btn(W-64,8,54,40,'⛶',toggleFS,'#37474f',20);btn(10,8,64,40,'⚙'+(ERRLOG.length?'!':''),()=>{state='diag';diagMsg=''},ERRLOG.length?'#c62828':'#37474f',20);btn(10,102,120,38,'🤖 GPT CORNER',()=>{state='gpt';ctl.style.display='none'},'#176b83',13);btn(10,194,120,38,'🛒 BERRY SHOP',()=>{vaultConv();state='mshop';msTab='up';ctl.style.display='none'},'#f57c00',12);btn(10,148,120,38,'📖 CAPTAIN LOG',()=>{dailyCheck();logTab='overview';state='log';ctl.style.display='none'},'#6a4c93',13);btn(10,240,120,38,'🏆 RANKED',()=>{state='rank';ctl.style.display='none'},'#b8860b',15);btn(W/2+130,326,200,48,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#00897b',20);if(lastMsg)tx('💬 '+(lastMsg.n||'')+': '+String(lastMsg.t).slice(0,70),W/2,424,13,'#cfd8dc');btn(W/2-120,326,240,48,'🏆 TROPHIES',()=>state='ach','#7e57c2',20);togRow(10+OX,H-56,102,42,10,4);btn(828,H-56,150,42,'GFX: '+QL.n,()=>setQ(QI+1),'#455a8c',13);btn(548+OX,H-56,170,42,'MODE: '+DN[DIF].toUpperCase()+' +'+Math.round((difficultyBerryMult()-1)*100)+'% BERRIES',()=>{DIF=(DIF+1)%5;localStorage.setItem('glb_dif',DIF)},['#2e9e4f','#455a8c','#c0392b','#8e24aa','#212121'][DIF],12);btn(W-210,H-56,90,42,MUSIC?'🎵':'🎵✖',()=>setMusic(!MUSIC),MUSIC?'#2e9e4f':'#455a64',18);btn(W-110,H-56,90,42,MUTE?'🔇':'🔊',()=>{MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')},'#37474f',20);tx('Best bounty: '+(best*1000).toLocaleString()+' ฿',W/2,398,18,'#ffeb3b');tx('Fan-made game · not affiliated with any publisher',W/2,H-14,11,'#fffa')}
+  fig(W/2,G,{s:1.6,f:1,col:CH[0].col,hat:'straw',scar:1,mv:0});btn(W/2-120,250,240,64,'SET SAIL',()=>state='select',undefined,28);btn(W/2+130,250,190,48,'👤 ACCOUNT',glbAccountOpen,'#246d9e',16);btn(W/2-330,326,200,48,'🏪 SHOP'+(qClaimable()?' ●':''),()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#f9a825',20);btn(W-64,8,54,40,'⛶',toggleFS,'#37474f',20);btn(10,8,64,40,'⚙'+(ERRLOG.length?'!':''),()=>{state='diag';diagMsg=''},ERRLOG.length?'#c62828':'#37474f',20);btn(10,102,120,38,'🤖 GPT CORNER',()=>{state='gpt';ctl.style.display='none'},'#176b83',13);btn(10,194,120,38,'🛒 BERRY SHOP',()=>{vaultConv();state='mshop';msTab='up';ctl.style.display='none'},'#f57c00',12);btn(10,148,120,38,'📖 CAPTAIN LOG',()=>{dailyCheck();logTab='overview';state='log';ctl.style.display='none'},'#6a4c93',13);btn(10,240,120,38,'🏆 RANKED',()=>{state='rank';ctl.style.display='none'},'#b8860b',15);btn(W/2+130,326,200,48,'🏪 SHOP',()=>{state='social';socTab='shop';ssSub='gacha';ctl.style.display='none'},'#00897b',20);if(lastMsg)tx('💬 '+(lastMsg.n||'')+': '+String(lastMsg.t).slice(0,70),W/2,424,13,'#cfd8dc');btn(W/2-120,326,240,48,'🏆 TROPHIES',()=>state='ach','#7e57c2',20);togRow(10+OX,H-56,102,42,10,4);btn(828,H-56,150,42,'GFX: '+QL.n,()=>setQ(QI+1),'#455a8c',13);btn(548+OX,H-56,170,42,'MODE: '+DN[DIF].toUpperCase()+' +'+Math.round((difficultyBerryMult()-1)*100)+'% BERRIES',()=>{DIF=(DIF+1)%5;localStorage.setItem('glb_dif',DIF)},['#2e9e4f','#455a8c','#c0392b','#8e24aa','#212121'][DIF],12);btn(W-210,H-56,90,42,MUSIC?'🎵':'🎵✖',()=>setMusic(!MUSIC),MUSIC?'#2e9e4f':'#455a64',18);btn(W-110,H-56,90,42,MUTE?'🔇':'🔊',()=>{MUTE=!MUTE;localStorage.setItem('glb_mute',MUTE?'1':'0')},'#37474f',20);tx('Best bounty: '+(best*1000).toLocaleString()+' ฿',W/2,398,18,'#ffeb3b');tx('Fan-made game · not affiliated with any publisher',W/2,H-14,11,'#fffa')}
  else if(state==='select'){x.fillStyle='#0008';x.fillRect(0,0,W,H);if(!heroOwned(ch))ch=0;if(!petOwned(petSel))petSel=0;tx('CHOOSE YOUR POWER · OVERDRIVE EDITION',W/2,26,26,'#ffd23f');tx('🦪 '+SOC.pearls,W-16,26,18,'#ffd23f','right');
   const list=[];CH.forEach((c,i)=>{if(!selOwn||heroOwned(i))list.push(i)});const pages=Math.max(1,Math.ceil(list.length/6));if(selPage>=pages)selPage=pages-1;
   list.slice(selPage*6,selPage*6+6).forEach((i,k)=>{const C=CH[i],w=Math.floor((W-16)/6)-8,X=8+k*(w+8),Y=48,h=360,lock=lockOf(i);rr(X,Y,w,h,18,'#10243fee',i===ch?'#ffd23f':'#fff6',i===ch?5:2);
