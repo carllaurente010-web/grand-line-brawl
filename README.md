@@ -24,7 +24,7 @@ The game is designed to run directly in a web browser. You can play offline with
 
 Open the deployed game in a modern browser:
 
-- **Game:** https://grand-line-brawl-gp8kvjt93-acme-f289.vercel.app
+- **Game:** https://grand-line-brawl-git-main-acme-f289.vercel.app
 
 The game is built to keep its main single-player experience playable offline. Internet access is needed for online account and cloud-save features, and for loading any externally hosted resources.
 
