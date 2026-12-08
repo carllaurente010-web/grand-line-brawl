@@ -914,8 +914,7 @@ function amb(){const r=Math.random();if(r<.62){const pl=onlineNP(),tp=rp(T_AMB),
  else if(r<.74){const pl=onlineNP(),c=CL[Math.floor(Math.random()*CL.length)];chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style('['+c.tag+'] recruiting active players, daily clan wars! lvl '+(5+Math.floor(Math.random()*40))+'+',pl),c:'global'})}
  else if(r<.88){const a=onlineNP(),b=onlineNP(),pr=rp(T_PAIR);chatPush({id:a.id,n:a.name,tag:clanTag(a),lv:a.lv,np:true,pers:a.pers,t:style(fill(pr[0]),a),c:'global'});npcSay(b,fill(pr[1]),'global',120+Math.random()*200,true)}
  else{const pl=onlineNP();chatPush({id:pl.id,n:pl.name,tag:clanTag(pl),lv:pl.lv,np:true,pers:pl.pers,t:style(rp(['@'+SOC.name+' how is your run going?','@'+SOC.name+' which hero do you main?','@'+SOC.name+' gg on your last run','hey @'+SOC.name+', clan war later?']),pl),c:'global'})}}
-function chatEvent(kind,v){{const fr=SOC.friends.filter(f=>isOnline(NP[f.id]));if(fr.length&&Math.random()<.6)npcDM(rp(fr),rp(DM_REACT[kind]||DM_REACT.over),90+Math.random()*150)}const reacts={over:['gg, tough run','nice try! wave '+(v||'')+'?','run it back 💪'],victory:['GZ!!! 🏆','no way you beat the Sky Emperor!','legend 🔥','congrats pirate king!'],ending:['THE ENDING!? gz!!','absolute legend 👑','how did you clear wave 27??'],war:['nice war score!','gg clan 💪','that fight was clean']};const ar=reacts[kind]||reacts.over,c=kind==='war'&&SOC.clan?'clan':'global',cnt=1+(Math.random()<.6?1:0)+(Math.random()<.3?1:0);for(let k=0;k<cnt;k++){const pl=onlineNP(c==='clan'?SOC.clan.mem:null);npcSay(pl,rp(ar),c,90+k*80+Math.random()*100,true)}}
-function seedChat(){chat=chat.filter(m=>!m.np);pend=[]}
+function chatEvent(kind,v){}function seedChat(){chat=chat.filter(m=>!m.np);pend=[]}
 function boxVis(){const want=state==='social'&&(socTab==='chat'||socTab==='clan'||(socTab==='dm'&&dmSel>=0&&!reqView&&!!frOf(dmSel)));const ph=socTab==='dm'&&frOf(dmSel)?'Message '+NP[dmSel].name+'…':'Say something… (ask about heroes, bosses, waves, relics)';if(ph!==lastPH){lastPH=ph;ci.placeholder=ph}if(want!==boxShown){boxShown=want;cbox.style.display=want?'flex':'none';if(!want&&ci.blur)ci.blur()}}
 function onlineCount(){return Math.round(330+90*Math.sin(Date.now()/900000)+(chatT%9))}
 function clanXP(n){const c=SOC.clan;if(!c){return}SOC.cXp+=n;let up=0;while(SOC.cXp>=SOC.cLv*200+200&&SOC.cLv<30){SOC.cXp-=SOC.cLv*200+200;SOC.cLv++;up=1}if(up)toasts.push({n:'Clan level '+SOC.cLv,d:'+1% damage, +3 HP, +10 berries per level',l:220,ic:'🛡️'});socSave()}
@@ -1756,7 +1755,7 @@ function draw(){bt=[];x.save();if(shake>0){if(SHK)x.translate((Math.random()-.5)
 function wrapT(s,X,Y,w,sz){x.font='bold '+sz+'px sans-serif';const ws=s.split(' ');let l='',yy=Y;ws.forEach(wd=>{if(x.measureText(l+wd).width>w){tx(l,X,yy,sz,'#dfe9f5');yy+=sz+5;l=wd+' '}else l+=wd+' '});tx(l,X,yy,sz,'#dfe9f5')}
 c.addEventListener('pointerdown',e=>{e.preventDefault();const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
  for(let i=bt.length-1;i>=0;i--){const b=bt[i];if(mx>=b.X&&mx<=b.X+b.w&&my>=b.Y&&my<=b.Y+b.h){b.fn();sfx(520,.07);return}}});
-genWorld();socLoad();socFix();seedChat();layoutCtl();
+genWorld();socLoad();socFix();if(SOC&&SOC.clan){if(!SOC.clan.mine)SOC.clan=null;else{SOC.clan.mem=[];SOC.war=null}socSave()}seedChat();layoutCtl();
 function persistAllGameData(){try{socSave();svM();saveRank();localStorage.setItem('glb_mast',JSON.stringify(MAST));saveGameBackup()}catch(e){}}
 setInterval(persistAllGameData,5000);
 addEventListener('pagehide',persistAllGameData);
