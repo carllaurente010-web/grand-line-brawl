@@ -39,6 +39,39 @@ function heroDetail(id,X,Y,scale,face,action,ultimate){
  x.beginPath();x.moveTo(8,-16);x.lineTo(15,-4-run);x.lineTo(5,-9);x.closePath();x.fill();
  x.fillStyle='#202536';x.fillRect(-10,-5,8,5);x.fillRect(2,-5,8,5);
  x.fillStyle=acc;x.fillRect(-10,-2,8,2);x.fillRect(2,-2,8,2);
+ // Hero-class silhouette upgrades: armor, robes and fighting wraps are not shared flat coats.
+ const style=C.type||'proj';
+ if(style==='smash'){
+  x.fillStyle='#263238';x.beginPath();x.moveTo(-10,-44);x.lineTo(-17,-49);x.lineTo(-22,-39);x.lineTo(-17,-31);x.lineTo(-10,-34);x.closePath();x.fill();
+  x.beginPath();x.moveTo(10,-44);x.lineTo(17,-49);x.lineTo(22,-39);x.lineTo(17,-31);x.lineTo(10,-34);x.closePath();x.fill();
+  x.fillStyle=acc;x.strokeStyle='#eceff1';x.lineWidth=1.2;x.fillRect(-17,-45,7,12);x.strokeRect(-17,-45,7,12);x.fillRect(10,-45,7,12);x.strokeRect(10,-45,7,12);
+  x.fillStyle='#455a64';x.fillRect(-9,-15,18,5);x.fillStyle=acc;x.fillRect(-8,-14,16,1);
+ }else if(style==='slash'){
+  x.strokeStyle='#302b35';x.lineWidth=4;x.beginPath();x.moveTo(-9,-43);x.lineTo(9,-20);x.stroke();
+  x.strokeStyle=acc;x.lineWidth=1.5;x.beginPath();x.moveTo(-9,-43);x.lineTo(9,-20);x.stroke();
+  x.fillStyle='#263238';x.fillRect(-15,-13,5,9);x.fillRect(10,-13,5,9);
+  x.fillStyle=acc;x.fillRect(-15,-13,5,2);x.fillRect(10,-13,5,2);
+ }else if(style==='proj'){
+  x.fillStyle=col;x.beginPath();x.moveTo(-10,-44);x.lineTo(-15,-51);x.lineTo(-3,-47);x.lineTo(0,-39);x.lineTo(3,-47);x.lineTo(15,-51);x.lineTo(10,-44);x.closePath();x.fill();
+  x.strokeStyle=acc;x.lineWidth=1.5;x.beginPath();x.moveTo(-7,-42);x.lineTo(0,-34);x.lineTo(7,-42);x.stroke();
+  x.fillStyle=acc;x.globalAlpha=.8;x.beginPath();x.arc(0,-27,2.3+ pulse,0,Math.PI*2);x.fill();x.globalAlpha=1;
+ }else{
+  x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(-12,-40);x.lineTo(-17,-27);x.moveTo(12,-40);x.lineTo(17,-27);x.stroke();
+  x.fillStyle='#263238';x.fillRect(-8,-13,16,3);
+ }
+ // Distinct head silhouettes and small costume hardware for the full roster.
+ const hair=id%6;
+ x.fillStyle=acc;
+ if(hair===0){for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(k*5-3,-59);x.lineTo(k*5,-68-(k===0?5:0));x.lineTo(k*5+4,-59);x.closePath();x.fill()}}
+ else if(hair===1){x.beginPath();x.moveTo(-7,-57);x.lineTo(-11,-66);x.lineTo(-2,-62);x.lineTo(3,-69);x.lineTo(5,-59);x.closePath();x.fill()}
+ else if(hair===2){x.beginPath();x.moveTo(-6,-58);x.lineTo(-10,-65);x.lineTo(-2,-62);x.lineTo(5,-66);x.lineTo(7,-57);x.closePath();x.fill();x.fillRect(-8,-56,2,7)}
+ else if(hair===3){x.beginPath();x.moveTo(-7,-57);x.lineTo(-8,-65);x.lineTo(0,-61);x.lineTo(8,-67);x.lineTo(7,-57);x.closePath();x.fill()}
+ else if(hair===4){x.beginPath();x.ellipse(0,-61,8,4,0,Math.PI,Math.PI*2);x.fill();x.fillRect(-8,-61,3,5);x.fillRect(5,-61,3,5)}
+ else{x.beginPath();x.moveTo(-7,-58);x.lineTo(-12,-64);x.lineTo(-4,-63);x.lineTo(1,-70);x.lineTo(4,-62);x.lineTo(10,-65);x.lineTo(7,-57);x.closePath();x.fill()}
+ // Engraved seams, rivets, knee guards and moving scarf/cape accents.
+ x.strokeStyle='#ffffff88';x.lineWidth=.8;x.beginPath();x.moveTo(-8,-17);x.lineTo(-5,-8);x.moveTo(8,-17);x.lineTo(5,-8);x.stroke();
+ x.fillStyle=acc;for(const side of[-1,1]){x.beginPath();x.arc(side*13,-40,1.5,0,Math.PI*2);x.fill();x.beginPath();x.arc(side*6,-3,1.4,0,Math.PI*2);x.fill()}
+ if(id%4===1||id%4===3){x.fillStyle=acc;x.globalAlpha=.8;x.beginPath();x.moveTo(-8,-18);x.quadraticCurveTo(-22,-10-run,-25,-1-run);x.lineTo(-13,-8);x.closePath();x.fill();x.globalAlpha=1}
  // Face details, eye glow and unique head silhouette accents
  x.fillStyle='#fff1d6';x.fillRect(-5,-59,10,9);x.fillStyle='#20202b';x.fillRect(1,-56,2,2);
  x.fillStyle=acc;x.fillRect(-6,-51,12,2);
@@ -107,7 +140,7 @@ drawPlayer=function(){
  baseDrawPlayer();
  if(typeof p==='undefined'||!p)return;
  const moving=!!(keys['a']||keys['d']||keys['arrowleft']||keys['arrowright']);
- heroDetail(ch,p.x,p.y-2,1,p.face,moving||p.atk>0,p.ult>0);
+ if(ch!==0)heroDetail(ch,p.x,p.y-2,1,p.face,moving||p.atk>0,p.ult>0);
 };
 drawAllies=function(){
  baseDrawAllies();
