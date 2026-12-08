@@ -2771,4 +2771,48 @@ function eraDraw(){
 }
 
 window.glbNewWorldStatus=()=>({unlocked:prog.unlocked,clears:prog.clears.slice(),reputation:prog.rep,secretUnlocked:prog.secret,heroMastery:Object.keys(mastery).length,titles:prog.titles.slice(),emperorClear:era.emperorClear.slice(),towerBest:era.towerBest,conquests:era.conquests.slice(),achievements:era.achievements.slice()});
+/* GLB ASCENSION V14 — persistent prestige foundation */
+const GLB_ASC_KEY='glb_ascension_v14';
+let glbAsc=load(GLB_ASC_KEY,{rank:0,damage:0,defense:0,berries:0,relic:0,start:0,records:{voyages:0,conquests:0,bestDanger:0}});
+glbAsc.rank=Math.max(0,Math.min(25,Number(glbAsc.rank)||0));
+glbAsc.records=glbAsc.records&&typeof glbAsc.records==='object'?glbAsc.records:{voyages:0,conquests:0,bestDanger:0};
+function glbAscSave(){try{localStorage.setItem(GLB_ASC_KEY,JSON.stringify(glbAsc));saveGameBackup()}catch(e){}}
+function glbAscUnlocked(){return Number(best||0)>=2000||Number(bestEnd||0)>=2000||(Array.isArray(era.emperorClear)&&era.emperorClear.length>=5)}
+function glbAscClaim(){
+ if(!glbAscUnlocked()||glbAsc.rank>=25)return;
+ const cost=Math.floor(250000*Math.pow(1.42,glbAsc.rank));
+ if((Number(BANK)||0)<cost)return;
+ BANK-=cost;try{localStorage.setItem('glb_bank',String(BANK))}catch(e){}
+ glbAsc.rank++;glbAsc.damage=glbAsc.rank*2;glbAsc.defense=glbAsc.rank;glbAsc.berries=glbAsc.rank*2;glbAsc.relic=glbAsc.rank;glbAsc.start=glbAsc.rank;
+ glbAscSave();sfx(880,.25,'sine',.08,500);
+ if(typeof toasts!=='undefined')toasts.push({n:'ASCENSION RANK '+glbAsc.rank,d:'Permanent prestige bonuses increased',l:220,ic:'✦'});
+}
+function glbAscDraw(){
+ bt=[];x.fillStyle='#07101f';x.fillRect(0,0,W,H);
+ const gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#2d1b43');gr.addColorStop(.55,'#101a32');gr.addColorStop(1,'#060b15');x.fillStyle=gr;x.fillRect(0,0,W,H);
+ tx('GRAND LINE ASCENSION',W/2,40,30,'#ffd66b');tx('PRESTIGE VOYAGE  ·  25 PERMANENT RANKS',W/2,65,11,'#c7d5e9');
+ const unlocked=glbAscUnlocked(),rank=glbAsc.rank;
+ rr(70,88,W-140,82,14,'#14243b','#9d7bca',2);
+ tx('ASCENSION '+rank+' / 25',W/2,119,23,rank?'#ffe08a':'#fff');
+ tx(unlocked?'Final milestone cleared · prestige is available':'Unlock requirement: reach Story Wave 2000 or defeat all five Emperor bosses',W/2,146,12,'#d7e4f5');
+ const stats=[['DAMAGE','+'+glbAsc.damage+'%'],['DEFENSE','+'+glbAsc.defense+'%'],['BERRY GAIN','+'+glbAsc.berries+'%'],['RELIC QUALITY','+'+glbAsc.relic+'%'],['STARTING POWER','+'+glbAsc.start+'%']];
+ stats.forEach((q,i)=>{const xx=88+(i%3)*310,yy=190+Math.floor(i/3)*76;rr(xx,yy,280,58,10,'#10213a','#465a7b',1);tx(q[0],xx+14,yy+22,11,'#9fc7ed','left');tx(q[1],xx+14,yy+44,18,'#ffe08a','left')});
+ tx('NEXT RANK COST',W/2,354,12,'#b9cce4');const cost=rank>=25?0:Math.floor(250000*Math.pow(1.42,rank));
+ tx(rank>=25?'MAXIMUM ASCENSION REACHED':cost.toLocaleString()+' BERRIES',W/2,380,20,'#ffd66b');
+ btn(W/2-150,397,300,48,rank>=25?'MAX RANK REACHED':'CLAIM ASCENSION RANK '+(rank+1),glbAscClaim,unlocked&&rank<25&&BANK>=cost?'#9a6b35':'#45505e',14);
+ btn(18,12,100,32,'◀ BACK',()=>{state='title'},'#37474f',12);
+ tx('Local save enabled · Ascension survives reloads and device snapshots',W/2,476,10,'#a9bdd5');
+}
+const glbAscBaseDraw=draw;
+draw=function(){
+ if(state==='glbascension'){glbAscDraw();return}
+ glbAscBaseDraw();
+ if(state==='title')btn(W-220,12,198,34,'✦ ASCENSION',()=>{state='glbascension'},'#8054a5',13);
+};
+const glbAscBaseUpdate=update;
+update=function(){if(state==='glbascension')return;glbAscBaseUpdate()};
+const glbAscBaseNewGame=newGame;
+newGame=function(){glbAscBaseNewGame.apply(this,arguments);if(p&&glbAsc.rank>0){p.atk=Math.max(1,Math.floor((p.atk||1)*(1+glbAsc.damage/100)));if(typeof p.max==='number'){p.max=Math.floor(p.max*(1+glbAsc.defense/100));p.hp=Math.min(p.max,Math.floor((p.hp||p.max)*(1+glbAsc.defense/100)))}}};
+window.glbAscensionStatus=()=>({rank:glbAsc.rank,damage:glbAsc.damage,defense:glbAsc.defense,berryBonus:glbAsc.berries,relicQuality:glbAsc.relic,startingPower:glbAsc.start,unlocked:glbAscUnlocked(),records:{...glbAsc.records}});
+
 })();
