@@ -44,7 +44,7 @@ function crewInit(){
 const baseNewGame=newGame;
 newGame=function(i,mode){const r=baseNewGame(i,mode);crewActive=state==='play'&&mode!=='rank'&&!rankMode;challengeRewarded=false;if(crew.relic==='tideheart'&&p){p.maxhp=Math.round(p.maxhp*1.1);p.hp=p.maxhp}if(crew.relic==='compass'&&p)p.bb=(p.bb||1)*1.08;if(crewActive)crewInit();return r};
 const baseMkAllies=mkAllies;
-mkAllies=function(){if(crewActive&&!raidMode){crewInit();return}baseMkAllies()};
+mkAllies=function(){if(window.glbSoloRaid||rankMode){allies=[];return}if(crewActive&&!raidMode){crewInit();return}baseMkAllies()};
 const basePotStep=potStep;
 potStep=function(){basePotStep()};
 const baseDrawAllies=drawAllies;
