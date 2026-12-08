@@ -1027,16 +1027,16 @@ function drawHeroShop(){
  btn(14,90,150,26,hsFilt?'SHOWING: NOT OWNED':'SHOWING: ALL',()=>{hsFilt=hsFilt?0:1;hsPage=0},'#455a8c',11);
  tx('HERO ARCHIVE · prices scale to 1.2M Pearls · every tier grants permanent buffs',W/2+80,103,12,'#90a4ae','center',false);
  ids.slice(hsPage*12,hsPage*12+12).forEach((i,k)=>{
-  const C=CH[i],X=14+(k%4)*272,Y=116+Math.floor(k/4)*108,w=258,h=102,own=heroOwned(i);
-  rr(X,Y,w,h,12,'#10243f',own?'#4caf50':C.acc,2);
+  const C=CH[i],X=14+(k%4)*272,Y=116+Math.floor(k/4)*108,w=258,h=102,own=heroOwned(i),locked=!!C.lk&&!own,price=Number(C.price)||0;
+  rr(X,Y,w,h,12,'#10243f',own?'#4caf50':(C.acc||'#78909c'),2);
   fig(X+35,Y+55,{s:.62,f:1,col:C.col,hat:HATS[i],mv:0});
-  tx(C.n,X+74,Y+17,14,'#fff','left',false);
-  tx(C.tag,X+74,Y+34,10,'#ffd23f','left',false);
+  tx(C.n||'Unknown Hero',X+74,Y+17,14,'#fff','left',false);
+  tx(C.tag||'Fighter',X+74,Y+34,10,'#ffd23f','left',false);
   tx(heroBuffLabel(C),X+74,Y+51,8,'#9be79b','left',false);
-  tx(C.sp+' · '+C.dmg+' base DMG',X+74,Y+64,9,'#b8cce2','left',false);
-  const label=own?'OWNED ✓':'BUY 🦪 '+C.price.toLocaleString();
-  const ok=!own&&SOC.pearls>=C.price;
-  btn(X+74,Y+72,174,24,label,()=>{if(!own)buyHero(i)},own?'#2e7d32':ok?'#c58a20':'#45505e',10);
+  tx((C.sp||'Special')+' · '+(C.dmg||0)+' base DMG',X+74,Y+64,9,'#b8cce2','left',false);
+  const label=own?'OWNED ✓':locked?'STORY LOCKED':price>0?'BUY 🦪 '+price.toLocaleString():'UNAVAILABLE';
+  const ok=!own&&!locked&&price>0&&SOC.pearls>=price;
+  btn(X+74,Y+72,174,24,label,()=>{if(!own&&!locked&&price>0)buyHero(i)},own?'#2e7d32':ok?'#c58a20':'#45505e',10);
  });
  btn(14,458,70,34,'◀',()=>{hsPage=Math.max(0,hsPage-1)},'#37474f',16);
  btn(W-84,458,70,34,'▶',()=>{hsPage=Math.min(pages-1,hsPage+1)},'#37474f',16);
