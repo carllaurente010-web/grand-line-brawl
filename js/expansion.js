@@ -30,8 +30,8 @@ function crewUpgradeCost(id,key){const lv=crewUpgradeData(id)[key]||0;return Mat
 function buyCrewUpgrade(id,key){const up=crewUpgradeData(id),cost=crewUpgradeCost(id,key);if(up[key]>=10||BANK<cost)return;BANK-=cost;up[key]++;saveBonds();localStorage.setItem('glb_bank',String(BANK));if(typeof svM==='function')svM();toasts.push({n:CH[id].n+' upgraded',d:key.toUpperCase()+' Lv '+up[key]+' · '+cost.toLocaleString()+' Berries',l:220,ic:'⚓'});sfx(700,.2,'sine',.06,350)}
 function bondNeed(level){return 18+Math.max(1,level)*12}
 function addBond(id,n){const b=bondOf(id);b.xp=(b.xp||0)+n;while(b.level<20&&b.xp>=bondNeed(b.level)){b.xp-=bondNeed(b.level);b.level++;if(typeof toasts!=='undefined')toasts.push({n:'Crew bond increased',d:CH[id].n+' reached Bond Lv '+b.level,l:180,ic:'💠'});}saveBonds()}
-function ownedHeroes(){const out=[];for(let i=0;i<CH.length;i++)if(heroOwned(i)||recruits.includes(i))out.push(i);return out}
-function cleanSlots(){const own=ownedHeroes();crew.slots=crew.slots.filter((v,i,a)=>Number.isInteger(v)&&own.includes(v)&&a.indexOf(v)===i).slice(0,3);for(const id of own){if(crew.slots.length>=3)break;if(id!==ch&&!crew.slots.includes(id))crew.slots.push(id)}saveCrew()}
+function ownedHeroes(){return recruits.filter((id,i,a)=>Number.isInteger(id)&&id>=0&&id<CH.length&&id!==ch&&a.indexOf(id)===i)}
+function cleanSlots(){const own=ownedHeroes();crew.slots=crew.slots.filter((v,i,a)=>Number.isInteger(v)&&own.includes(v)&&a.indexOf(v)===i).slice(0,3);saveCrew()}
 cleanSlots();
 function crewRelicBonus(){return crew.relic==='vanguard'?1.12:1}
 function crewInit(){
@@ -74,12 +74,12 @@ function beginEndless(){frontierIndex=-1;challengeKind='';crewActive=true;newGam
 function exitExpansion(){crewActive=false;frontierIndex=-1;challengeKind='';crewShop=false;allies=[];window.glbSoloRaid=false;state='select';ctl.style.display='none';}
 let crewPage=0,crewSlot=0,crewUpgradeId=-1;
 let crewShop=false,crewShopPage=0;
-function buyCrewRecruit(id){const price=crewRecruitPrice(id);if(recruits.includes(id)||heroOwned(id)||Number(SOC.pearls||0)<price)return;SOC.pearls-=price;recruits.push(id);saveRecruits();socSave();cleanSlots();toasts.push({n:CH[id].n+' recruited!',d:'Crew companion unlocked · add them to a crew slot',l:260,ic:CH[id].e||'⚓'});sfx(800,.3,'sine',.07,500)}
-function crewRecruitPrice(id){return 12000+Math.max(0,id-2)*8500}
+function buyCrewRecruit(id){const price=crewRecruitPrice(id);if(!Number.isInteger(id)||id<0||id>=CH.length||id===ch||recruits.includes(id)||Number(SOC.pearls||0)<price)return;SOC.pearls-=price;recruits.push(id);saveRecruits();socSave();cleanSlots();toasts.push({n:CH[id].n+' recruited!',d:'Crew companion unlocked · add them to a crew slot',l:260,ic:CH[id].e||'⚓'});sfx(800,.3,'sine',.07,500)}
+function crewRecruitPrice(id){return Math.min(1000000,Math.round(15000+Math.pow(Math.max(1,id+1),1.55)*1200))}
 function drawCrewShop(){
  x.fillStyle='#071426';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#173d5b');g.addColorStop(1,'#080f20');x.fillStyle=g;x.fillRect(0,0,W,H);
  tx('CREW RECRUITMENT',W/2,30,29,'#ffd23f');tx('Recruit companions with Pearls · playable hero ownership is not required',W/2,54,12,'#c5d8ea');
- const ids=[];for(let i=2;i<CH.length;i++)if(!heroOwned(i))ids.push(i);const pages=Math.max(1,Math.ceil(ids.length/12));crewShopPage=Math.max(0,Math.min(pages-1,crewShopPage));
+ const ids=[];for(let i=0;i<CH.length;i++)if(i!==ch&&!recruits.includes(i))ids.push(i);const pages=Math.max(1,Math.ceil(ids.length/12));crewShopPage=Math.max(0,Math.min(pages-1,crewShopPage));
  ids.slice(crewShopPage*12,crewShopPage*12+12).forEach((id,k)=>{const X=14+(k%4)*272,Y=72+Math.floor(k/4)*105,C=CH[id],owned=recruits.includes(id),price=crewRecruitPrice(id);rr(X,Y,258,96,12,'#10243f',owned?'#4caf50':C.acc||'#78909c',2);fig(X+38,Y+56,{s:.66,f:1,col:C.col,hat:HATS[id],mv:0});tx(C.n,X+78,Y+22,14,'#fff','left');tx((C.tag||'Crew Fighter')+' · '+(C.sp||'Special'),X+78,Y+41,9,'#b8cce2','left');tx(owned?'RECRUITED':'Recruit fee: '+price.toLocaleString()+' Pearls',X+78,Y+58,10,owned?'#9be79b':'#ffd23f','left');btn(X+78,Y+66,164,24,owned?'UNLOCKED ✓':'RECRUIT',()=>buyCrewRecruit(id),owned?'#2e7d32':SOC.pearls>=price?'#a66a19':'#45505e',11)});
  btn(14,410,72,32,'◀',()=>crewShopPage=(crewShopPage+pages-1)%pages,'#455a8c',15);tx((crewShopPage+1)+' / '+pages,W/2,430,11,'#dfe9f5');btn(W-86,410,72,32,'▶',()=>crewShopPage=(crewShopPage+1)%pages,'#455a8c',15);btn(W/2-105,450,210,36,'BACK TO MY CREW',()=>{crewShop=false},'#37474f',14);
 }
@@ -128,7 +128,10 @@ function drawResult(kind){
  x.fillStyle='#071426';x.fillRect(0,0,W,H);const g=x.createRadialGradient(W/2,180,10,W/2,180,350);g.addColorStop(0,kind==='frontier'?'#17566b':'#512b79');g.addColorStop(1,'#070b18');x.fillStyle=g;x.fillRect(0,0,W,H);
  tx(kind==='frontier'?'FRONTIER CONQUERED!':'RAID CLEAR!',W/2,86,40,'#ffd23f');tx(kind==='frontier'?FRONTIER[frontierIndex].name:'Three phase bosses defeated',W/2,130,22,'#fff');tx(kind==='frontier'?'+60,000 Berries   +40 Pearls':'+100,000 Berries   +75 Pearls',W/2,190,24,'#9be79b');tx(kind==='frontier'?'New island progress saved · crew relic unlocked':'Raid rewards saved to your captain account',W/2,230,15,'#b8d7ee');btn(W/2-220,310,200,56,'EXPLORE MORE',()=>{challengeKind='';frontierIndex=-1;state='glbfrontier'},'#168bba',18);btn(W/2+20,310,200,56,'MENU',exitExpansion,'#37474f',20);
 }
+const MODE_LEVELS={crew:5,xmas:5,bounty:10,frontier:15,raid:20,endless:25,rank:30};
 function modeStart(mode){
+ const required=MODE_LEVELS[mode]||1,current=typeof glbPlayerLevel==='function'?glbPlayerLevel():1;
+ if(current<required){toasts.push({n:'MODE LOCKED',d:'Reach Captain Level '+required+' to unlock this mode · current Lv '+current,l:260,ic:'🔒'});return}
  if(mode==='crew'){crewPage=0;cleanSlots();state='glbcrew';ctl.style.display='none';return}
  if(mode==='frontier'){state='glbfrontier';ctl.style.display='none';return}
  if(mode==='rank'){newGame(ch,'rank');return}
@@ -154,7 +157,7 @@ draw=function(){
   x.fillStyle='#071426';x.fillRect(0,392,W,108);
   tx('CHOOSE GAME MODE',W/2,402,12,'#ffd23f');
   const modes=[['STORY','story','#247a45'],['BOUNTY HUNT','bounty','#087e8b'],['RAID CHALLENGE','raid','#8e44ad'],['EXPLORE ISLANDS','frontier','#087e8b'],['ENDLESS','endless','#455a8c'],['RANKED','rank','#b8860b'],['CHRISTMAS','xmas','#168bba'],['MY CREW','crew','#176b83']];
-  modes.forEach((m,i)=>{const col=i%4,row=Math.floor(i/4),X=12+col*272,Y=410+row*42;btn(X,Y,260,36,m[0],()=>modeStart(m[1]),m[2],12)});
+  modes.forEach((m,i)=>{const col=i%4,row=Math.floor(i/4),X=12+col*272,Y=410+row*42,need=MODE_LEVELS[m[1]]||1,lv=typeof glbPlayerLevel==='function'?glbPlayerLevel():1,locked=lv<need;btn(X,Y,260,36,m[0]+(locked?' · LV '+need:''),()=>modeStart(m[1]),locked?'#45505e':m[2],12)});
  }
 };
 const baseCashOut=cashOut;
