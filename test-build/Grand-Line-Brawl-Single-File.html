@@ -223,6 +223,7 @@ function glbRefreshAccount(){
 }
 async function glbInitAccount(){
  try{
+  if(location.protocol==='file:'){glbAccountStatus('Offline local mode · cloud account sign-in is available on the hosted version');return}
   const cfgRes=await fetch('/api/account-config',{cache:'no-store'});if(!cfgRes.ok)throw new Error('Account service is not configured yet');
   const cfg=await cfgRes.json();if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)throw new Error('Missing Supabase settings');
   glbAuthClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
@@ -967,7 +968,7 @@ const HROWS=[
 {const PR={2:150,3:200,4:250,6:300,7:350,8:300,9:280,10:400,11:450,12:500,13:400};for(const k in PR)CH[k].price=PR[k];
  HROWS.forEach(r=>{const [n,tag,type,dmg,rate,spk,fin,sh,ex,col,acc,e,hat,sp,ult,price]=r,C=Object.assign({n,tag,col,acc,type,dmg,rate,sp,spk,fin,price,e,hat,ult},ex||{});if(type==='proj')C.sh=Object.assign({v:14},sh||{});C.desc=heroDesc(C);CH.push(C);EMO.push(e);ULTN.push(ult);HATS.push(hat)})}
 ['Tempest Corsair','Rift Gunner','Lotus Guardian','Cinder Valkyrie','Deep Current Sage','Prism Duelist','Ironwood Colossus','Eclipse Oracle','Phoenix Marshal','Worldbreaker Ace'].forEach((name,i)=>{const C=CH.find(h=>h.n===name);if(C){C.customKitId=i;C.customKit=1}});
-configureHeroEconomy(); // Apply the existing scaled prices and passive tiers to the complete roster, including newly appended heroes.
+// Economy tuning is applied by the self-contained configureHeroEconomy IIFE below.
 /* Original playable hero: custom silhouette, attack choreography and ultimate VFX */
 const ASTRAL_WRAITH=CH.length;
 CH.push({n:'Astral Wraith',tag:'Star-forged blade dancer',desc:'A twin-comet duelist who folds starlight into crescent blades. Special: EVENT HORIZON.',col:'#34205f',acc:'#6fffe9',type:'slash',dmg:27,rate:15,sp:'EVENT HORIZON',spk:['nova','gravity','shadow'],fin:'slash',price:2650,hat:'star',e:'🌌',ult:'EVENT HORIZON',spd:1.08,crit:.12,pd:82,mel:1});
